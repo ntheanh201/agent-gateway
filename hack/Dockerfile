@@ -1,31 +1,30 @@
 # syntax=docker/dockerfile:1
 
-# --- Web build -------------------------------------------------------------
-FROM node:24-bookworm-slim AS web
+# Web build
+FROM node:26.14.0-trixie-slim AS web
+COPY --from=ghcr.io/pnpm/pnpm:12.26.0 /opt/pnpm /opt/pnpm
+RUN for bin in pnpm pn pnpx pnx; do ln -s "/opt/pnpm/$bin" "/usr/local/bin/$bin"; done
 WORKDIR /src/web
-COPY web/package.json web/package-lock.json* ./
-RUN npm install --no-audit --no-fund
+COPY web/package.json web/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 COPY web/ ./
-RUN ./node_modules/.bin/vp build
+RUN pnpm run build
 
-# --- Go build --------------------------------------------------------------
+# API build
 FROM golang:1.26-bookworm AS api
 WORKDIR /src/api
 COPY api/go.mod api/go.sum ./
 RUN go mod download
 COPY api/ ./
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/mcp-relay-api ./cmd/api
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/mcp-relay ./cmd/api
 
-# --- Runtime ---------------------------------------------------------------
-FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && \
-    rm -rf /var/lib/apt/lists/* && useradd --system --uid 10001 --create-home mcprelay
+# Runtime
+FROM cgr.dev/chainguard/static:latest
 
 WORKDIR /app
-COPY --from=api /out/mcp-relay-api /app/mcp-relay-api
+COPY --from=api /out/mcp-relay /app/mcp-relay
 COPY --from=web /src/web/dist /app/static
-RUN chown -R mcprelay:mcprelay /app
-USER mcprelay
+USER 65532:65532
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
@@ -33,4 +32,4 @@ ENV NODE_ENV=production \
     STATIC_DIR=/app/static
 
 EXPOSE 3000
-ENTRYPOINT ["/app/mcp-relay-api"]
+ENTRYPOINT ["/app/mcp-relay"]

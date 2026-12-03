@@ -3,6 +3,7 @@
 SHELL := /bin/bash
 API_DIR := api
 WEB_DIR := web
+PNPM := npx --yes $(shell node -p "require('./$(WEB_DIR)/package.json').packageManager")
 
 .PHONY: help deps deps-down api web web-install build test test-go test-web lint fmt
 
@@ -23,7 +24,7 @@ deps-down:
 	docker compose down
 
 web-install:
-	cd $(WEB_DIR) && npm install
+	cd $(WEB_DIR) && $(PNPM) install --frozen-lockfile
 
 api:
 	cd $(API_DIR) && go run ./cmd/api
@@ -33,7 +34,7 @@ web:
 
 build:
 	cd $(WEB_DIR) && ./node_modules/.bin/vp build
-	cd $(API_DIR) && mkdir -p bin && go build -o bin/mcp-relay-api ./cmd/api
+	cd $(API_DIR) && mkdir -p bin && go build -o bin/mcp-relay ./cmd/api
 
 test: test-go test-web
 

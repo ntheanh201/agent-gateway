@@ -68,7 +68,7 @@ The first account created is automatically granted the **Super Admin** role.
 
 ```bash
 make build
-STATIC_DIR=web/dist ./api/bin/mcp-relay-api
+STATIC_DIR=web/dist ./api/bin/mcp-relay
 ```
 
 The dependency stack uses Docker host networking (Linux) so Postgres, Dex and Garage are reachable on `127.0.0.1`; on Docker Desktop, swap `network_mode: host` for the equivalent `ports:` mappings (5432, 5556, 3900-3903). Garage uses its official image directly: `server --single-node --default-bucket` bootstraps the layout and creates the deterministic development access key and asset bucket.

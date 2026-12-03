@@ -68,7 +68,7 @@ Tài khoản đầu tiên được tạo sẽ tự động có role **Super Admi
 
 ```bash
 make build
-STATIC_DIR=web/dist ./api/bin/mcp-relay-api
+STATIC_DIR=web/dist ./api/bin/mcp-relay
 ```
 
 Dependency stack dùng Docker host networking (Linux) để Postgres, Dex và Garage truy cập được qua `127.0.0.1`; trên Docker Desktop, thay `network_mode: host` bằng mapping `ports:` tương ứng (5432, 5556, 3900-3903). Garage dùng trực tiếp official image: `server --single-node --default-bucket` tự tạo layout, development access key cố định và asset bucket.

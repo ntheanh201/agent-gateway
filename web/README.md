@@ -5,8 +5,8 @@ React web console for MCP Relay, built with the [Vite+](https://viteplus.dev) to
 ## Development
 
 ```bash
-npm install
-npm run dev        # vp dev, http://127.0.0.1:5173, proxies /api -> :3000
+pnpm install
+pnpm dev           # vp dev, http://127.0.0.1:5173, proxies /api -> :3000
 ```
 
 The API must be running (`make api`). Configure the proxy target with `API_PROXY_TARGET` if the API is not on `http://127.0.0.1:3000`.
@@ -14,7 +14,7 @@ The API must be running (`make api`). Configure the proxy target with `API_PROXY
 ## Build
 
 ```bash
-npm run build      # vp build -> dist/
+pnpm build         # vp build -> dist/
 ```
 
 The Go API serves `dist/` when `STATIC_DIR` points at it.
@@ -22,8 +22,8 @@ The Go API serves `dist/` when `STATIC_DIR` points at it.
 ## Tests and checks
 
 ```bash
-npm run test       # vp test (Vitest + Testing Library, jsdom)
-npm run check      # vp check (Oxfmt, Oxlint, typecheck)
+pnpm test          # vp test (Vitest + Testing Library, jsdom)
+pnpm check         # vp check (Oxfmt, Oxlint, typecheck)
 ```
 
 Pages are covered by interaction tests that mock the `fetch` boundary and assert rendered states plus request method/URL/body.
