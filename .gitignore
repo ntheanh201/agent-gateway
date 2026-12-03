@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+bin/
+*.log
+
+# Local environment
+.env
+api/.env
+
+# Go
+vendor/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Test artifacts
+coverage/
+playwright-report/
+test-results/

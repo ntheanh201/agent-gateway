@@ -1,0 +1,53 @@
+name: mcp-relay
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    container_name: mcp-relay-postgres
+    network_mode: host
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: mcp_relay
+    volumes:
+      # PostgreSQL 18+ images use a version-specific PGDATA
+      # (/var/lib/postgresql/<major>/docker) and expect the volume at
+      # /var/lib/postgresql.
+      - mcp-relay-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  dex:
+    image: ghcr.io/dexidp/dex:v2.46.1
+    container_name: mcp-relay-dex
+    network_mode: host
+    command: ["dex", "serve", "/etc/dex/config.yaml"]
+    volumes:
+      - ./hack/dex/config.yaml:/etc/dex/config.yaml:ro
+
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: mcp-relay-garage
+    network_mode: host
+    # The official image can bootstrap a single-node cluster (layout, default
+    # access key and bucket) by itself since v2.3, so no helper image is needed.
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: ${GARAGE_S3_KEY:-GK0123456789abcdef}
+      GARAGE_DEFAULT_SECRET_KEY: ${GARAGE_S3_SECRET:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      GARAGE_DEFAULT_BUCKET: ${GARAGE_S3_BUCKET:-mcp-relay-assets}
+    volumes:
+      - ./hack/garage/garage.toml:/etc/garage.toml:ro
+      - mcp-relay-garage-data:/var/lib/garage
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mcp-relay-pgdata:
+  mcp-relay-garage-data:

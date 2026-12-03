@@ -1,0 +1,30 @@
+issuer: http://127.0.0.1:5556/dex
+
+storage:
+  type: memory
+
+web:
+  http: 0.0.0.0:5556
+
+staticClients:
+  - id: example-app
+    name: MCP Relay
+    secret: example-secret
+    redirectURIs:
+      - http://localhost:5173/api/auth/callback
+      - http://127.0.0.1:5173/api/auth/callback
+      - http://localhost:3000/api/auth/callback
+      - http://127.0.0.1:3000/api/auth/callback
+      - http://127.0.0.1:3104/api/auth/callback
+
+enablePasswordDB: true
+
+staticPasswords:
+  - email: admin@example.com
+    hash: "$2y$10$VS0ZGA0I63n63D8BKW0akOYydYlAw9S6qquxaWNm0xxxCngw4yvmG"
+    username: admin
+    userID: "08a8684b-db88-4b73-90a9-3cd1661f5466"
+  - email: bob@example.com
+    hash: "$2y$10$VS0ZGA0I63n63D8BKW0akOYydYlAw9S6qquxaWNm0xxxCngw4yvmG"
+    username: bob
+    userID: "2f5b0e5e-8d1f-4e6c-9a0b-3a5d6f7e8c9d"
