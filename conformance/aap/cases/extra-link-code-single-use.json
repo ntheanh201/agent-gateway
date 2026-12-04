@@ -1,0 +1,104 @@
+{
+  "id": "extra-link-code-single-use",
+  "title": "A link code works once and then resolves an external Act-For",
+  "section": "7.7.4",
+  "role": "application",
+  "requires": [
+    "agent_key",
+    "tool_metric",
+    "portal:shift.lead"
+  ],
+  "steps": [
+    {
+      "name": "shift.lead asks the Portal for a link code",
+      "as": "portal:shift.lead",
+      "request": {
+        "method": "POST",
+        "path": "/api/links/code"
+      },
+      "expect": {
+        "status": [
+          200,
+          201
+        ],
+        "json": {
+          "code": "*",
+          "expires_at": "*"
+        }
+      },
+      "capture": {
+        "link_code": "$.code"
+      }
+    },
+    {
+      "name": "the Agent links a chat identity with the code",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/links",
+        "body": {
+          "code": "{{link_code}}",
+          "external": "external:telegram:conf-{{run_id}}"
+        }
+      },
+      "expect": {
+        "status": [
+          200,
+          204
+        ]
+      },
+      "act_for": false,
+      "capture": {
+        "link_id": "$.id"
+      }
+    },
+    {
+      "name": "the same code cannot be used a second time",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/links",
+        "body": {
+          "code": "{{link_code}}",
+          "external": "external:telegram:conf2-{{run_id}}"
+        }
+      },
+      "expect": {
+        "status": [
+          400,
+          403,
+          409,
+          410,
+          422
+        ]
+      },
+      "act_for": false
+    },
+    {
+      "name": "Act-For external:<system>:<id> now resolves to shift.lead",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/tools/{{tool_metric}}",
+        "headers": {
+          "Act-For": "external:telegram:conf-{{run_id}}"
+        },
+        "body": {}
+      },
+      "expect": {
+        "status": 200
+      }
+    },
+    {
+      "name": "cleanup: shift.lead removes the conformance link",
+      "as": "portal:shift.lead",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/links/{{link_id}}"
+      },
+      "expect": {
+        "status": [
+          200,
+          204
+        ]
+      }
+    }
+  ]
+}

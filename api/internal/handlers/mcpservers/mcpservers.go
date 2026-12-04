@@ -328,6 +328,7 @@ func (h *Handler) createServer(w http.ResponseWriter, r *http.Request) {
 
 	name := stringField(form.fields, "name")
 	endpoint := stringField(form.fields, "endpoint")
+	representativeQueries := stringField(form.fields, "representative_queries")
 	transport := stringField(form.fields, "transport")
 	authType := stringField(form.fields, "auth_type")
 	description := stringField(form.fields, "description")
@@ -394,6 +395,14 @@ func (h *Handler) createServer(w http.ResponseWriter, r *http.Request) {
 	if allowedToolsProvided {
 		storedAllowedTools = marshalOr(allowedTools, "[]")
 	}
+	storedRepresentativeQueries := "[]"
+	if representativeQueries != "" {
+		// Validate JSON; fall back to an empty array when malformed.
+		var parsed any
+		if json.Unmarshal([]byte(representativeQueries), &parsed) == nil {
+			storedRepresentativeQueries = representativeQueries
+		}
+	}
 
 	var (
 		recID          string
@@ -412,11 +421,11 @@ func (h *Handler) createServer(w http.ResponseWriter, r *http.Request) {
 		descriptionArg = description
 	}
 	err = h.DB.QueryRow(r.Context(), `
-		INSERT INTO mcp_servers (name, description, endpoint, transport, auth_type, auth_config, headers, logo_key, allowed_tools, submitter_id, status)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+		INSERT INTO mcp_servers (name, description, endpoint, transport, auth_type, auth_config, headers, logo_key, allowed_tools, representative_queries, submitter_id, status)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 		RETURNING id, name, description, endpoint, transport, auth_type, logo_key, status, created_at, modified_at`,
 		name, descriptionArg, endpoint, transport, authType, storedAuthConfig, storedHeaders, logoKey,
-		storedAllowedTools, user.ID, initialStatus,
+		storedAllowedTools, storedRepresentativeQueries, user.ID, initialStatus,
 	).Scan(&recID, &recName, &recDescription, &recEndpoint, &recTransport, &recAuthType, &recLogoKey, &recStatus, &recCreated, &recModified)
 	if err != nil {
 		h.serverError(w, "Failed to create server", err)
@@ -459,6 +468,14 @@ func (h *Handler) createServer(w http.ResponseWriter, r *http.Request) {
 			snapshot["allowed_tools"] = allowedTools
 		} else {
 			snapshot["allowed_tools"] = []any{}
+		}
+		if rq, ok := form.fields["representative_queries"].(string); ok && rq != "" {
+			var parsed any
+			if json.Unmarshal([]byte(rq), &parsed) == nil {
+				snapshot["representative_queries"] = parsed
+			}
+		} else {
+			snapshot["representative_queries"] = []any{}
 		}
 		reason := submissionNote
 		if reason == "" {
@@ -544,6 +561,8 @@ type currentServerRow struct {
 	AllowedTools []byte
 	LogoKey      *string
 	SubmitterID  string
+
+	RepresentativeQueries string
 }
 
 func (h *Handler) updateServer(w http.ResponseWriter, r *http.Request) {
@@ -566,11 +585,13 @@ func (h *Handler) updateServer(w http.ResponseWriter, r *http.Request) {
 	var current currentServerRow
 	err = h.DB.QueryRow(r.Context(), `
 		SELECT status, name, description, endpoint, transport, auth_type,
-		       auth_config, headers, allowed_tools, logo_key, submitter_id
+		       auth_config, headers, allowed_tools, logo_key, submitter_id,
+		       COALESCE(representative_queries, '[]'::jsonb)::text
 		  FROM mcp_servers WHERE id = $1`, id).Scan(
 		&current.Status, &current.Name, &current.Description, &current.Endpoint,
 		&current.Transport, &current.AuthType, &current.AuthConfig, &current.Headers,
-		&current.AllowedTools, &current.LogoKey, &current.SubmitterID)
+		&current.AllowedTools, &current.LogoKey, &current.SubmitterID,
+		&current.RepresentativeQueries)
 	if database.IsNoRows(err) {
 		httpx.JSON(w, http.StatusNotFound, map[string]any{"error": "Server not found"})
 		return
@@ -692,6 +713,21 @@ func (h *Handler) updateServer(w http.ResponseWriter, r *http.Request) {
 	} else {
 		proposed["allowed_tools"] = decodeJSONArray(current.AllowedTools)
 	}
+	if v, ok := form.fields["representative_queries"]; ok {
+		if s, isStr := v.(string); isStr && s != "" {
+			var parsed any
+			if json.Unmarshal([]byte(s), &parsed) == nil {
+				proposed["representative_queries"] = parsed
+			}
+		} else if !isStr {
+			proposed["representative_queries"] = v
+		}
+	} else if current.RepresentativeQueries != "" {
+		var parsed any
+		if json.Unmarshal([]byte(current.RepresentativeQueries), &parsed) == nil {
+			proposed["representative_queries"] = parsed
+		}
+	}
 	proposed["submitted_at"] = httpx.NowISO()
 	proposed["submitted_by"] = user.ID
 
@@ -772,24 +808,25 @@ func (h *Handler) updateServer(w http.ResponseWriter, r *http.Request) {
 }
 
 type serverDetailRow struct {
-	ID                string
-	Name              string
-	Description       *string
-	Endpoint          string
-	Transport         string
-	AuthType          string
-	AuthConfig        []byte
-	LogoKey           *string
-	AllowedTools      []byte
-	Status            string
-	CreatedAt         time.Time
-	ModifiedAt        time.Time
-	Headers           []byte
-	SubmitterEmail    *string
-	SubmitterUsername *string
-	SubmissionNote    *string
-	ProposedConfig    []byte
-	ReviewType        string
+	ID                    string
+	Name                  string
+	Description           *string
+	Endpoint              string
+	Transport             string
+	AuthType              string
+	AuthConfig            []byte
+	LogoKey               *string
+	AllowedTools          []byte
+	Status                string
+	CreatedAt             time.Time
+	ModifiedAt            time.Time
+	Headers               []byte
+	RepresentativeQueries string
+	SubmitterEmail        *string
+	SubmitterUsername     *string
+	SubmissionNote        *string
+	ProposedConfig        []byte
+	ReviewType            string
 }
 
 func (h *Handler) getServer(w http.ResponseWriter, r *http.Request) {
@@ -817,6 +854,7 @@ func (h *Handler) getServer(w http.ResponseWriter, r *http.Request) {
 		SELECT ms.id, ms.name, ms.description, ms.endpoint, ms.transport, ms.auth_type,
 		       ms.auth_config, ms.logo_key, ms.allowed_tools, ms.status, ms.created_at,
 		       ms.modified_at, ms.headers,
+		       COALESCE(ms.representative_queries, '[]'::jsonb)::text AS representative_queries,
 		       u.email AS submitter_email, u.username AS submitter_username,
 		       sr.reason AS submission_note, sr.config_snapshot AS proposed_config,
 		       CASE WHEN sr.old_status = 'published' THEN 'update' ELSE 'new' END AS review_type
@@ -829,7 +867,7 @@ func (h *Handler) getServer(w http.ResponseWriter, r *http.Request) {
 		 WHERE ms.id = $1`, id).Scan(
 		&row.ID, &row.Name, &row.Description, &row.Endpoint, &row.Transport, &row.AuthType,
 		&row.AuthConfig, &row.LogoKey, &row.AllowedTools, &row.Status, &row.CreatedAt,
-		&row.ModifiedAt, &row.Headers, &row.SubmitterEmail, &row.SubmitterUsername,
+		&row.ModifiedAt, &row.Headers, &row.RepresentativeQueries, &row.SubmitterEmail, &row.SubmitterUsername,
 		&row.SubmissionNote, &row.ProposedConfig, &row.ReviewType)
 	if database.IsNoRows(err) {
 		httpx.JSON(w, http.StatusNotFound, map[string]any{"error": "Server not found"})
@@ -882,27 +920,33 @@ func (h *Handler) getServer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response := map[string]any{
-		"id":                 row.ID,
-		"name":               row.Name,
-		"description":        nullableString(row.Description),
-		"endpoint":           row.Endpoint,
-		"transport":          row.Transport,
-		"auth_type":          row.AuthType,
-		"auth_config":        maskSecrets(decodeJSONObject(row.AuthConfig)),
-		"logo_key":           nullableString(row.LogoKey),
-		"allowed_tools":      decodeJSONArray(row.AllowedTools),
-		"status":             row.Status,
-		"created_at":         httpx.ISOString(row.CreatedAt),
-		"modified_at":        httpx.ISOString(row.ModifiedAt),
-		"headers":            maskSecrets(decodeJSONObject(row.Headers)),
-		"submitter_email":    nullableString(row.SubmitterEmail),
-		"submitter_username": nullableString(row.SubmitterUsername),
-		"submission_note":    submissionNote,
-		"proposed_config":    nil,
-		"review_type":        row.ReviewType,
+	var representativeQueries []any
+	if err := json.Unmarshal([]byte(row.RepresentativeQueries), &representativeQueries); err != nil || representativeQueries == nil {
+		representativeQueries = []any{}
 	}
-	for _, key := range []string{"name", "description", "endpoint", "transport", "auth_type", "allowed_tools"} {
+
+	response := map[string]any{
+		"id":                     row.ID,
+		"name":                   row.Name,
+		"description":            nullableString(row.Description),
+		"endpoint":               row.Endpoint,
+		"transport":              row.Transport,
+		"auth_type":              row.AuthType,
+		"auth_config":            maskSecrets(decodeJSONObject(row.AuthConfig)),
+		"logo_key":               nullableString(row.LogoKey),
+		"allowed_tools":          decodeJSONArray(row.AllowedTools),
+		"representative_queries": representativeQueries,
+		"status":                 row.Status,
+		"created_at":             httpx.ISOString(row.CreatedAt),
+		"modified_at":            httpx.ISOString(row.ModifiedAt),
+		"headers":                maskSecrets(decodeJSONObject(row.Headers)),
+		"submitter_email":        nullableString(row.SubmitterEmail),
+		"submitter_username":     nullableString(row.SubmitterUsername),
+		"submission_note":        submissionNote,
+		"proposed_config":        nil,
+		"review_type":            row.ReviewType,
+	}
+	for _, key := range []string{"name", "description", "endpoint", "transport", "auth_type", "allowed_tools", "representative_queries"} {
 		if v, ok := configToUse[key]; ok {
 			response[key] = v
 		}
@@ -1019,7 +1063,8 @@ func (h *Handler) reviewServer(w http.ResponseWriter, r *http.Request) {
 				UPDATE mcp_servers SET
 				  name = $2, description = $3, endpoint = $4, transport = $5,
 				  auth_type = $6, auth_config = $7, headers = $8, allowed_tools = $9,
-				  logo_key = $10, status = 'published', modified_at = NOW()
+				  logo_key = $10, representative_queries = COALESCE($11::jsonb, mcp_servers.representative_queries),
+				  status = 'published', modified_at = NOW()
 				WHERE id = $1`,
 				id,
 				jsonbValue(snapshot, "name"),
@@ -1031,6 +1076,7 @@ func (h *Handler) reviewServer(w http.ResponseWriter, r *http.Request) {
 				jsonbText(snapshot, "headers", "{}"),
 				jsonbText(snapshot, "allowed_tools", "[]"),
 				logoKeyArg,
+				jsonbText(snapshot, "representative_queries", "null"),
 			); err != nil {
 				return err
 			}

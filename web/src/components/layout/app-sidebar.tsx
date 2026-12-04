@@ -1,19 +1,30 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Activity,
   BookOpen,
+  Bot,
   ChevronsUpDown,
+  ClipboardCheck,
+  Compass,
   Cpu,
+  FileDiff,
   FolderOpen,
+  Gauge,
   KeyRound,
   LayoutDashboard,
   ListChecks,
   LogOut,
   PanelsTopLeft,
+  PlugZap,
+  Route,
+  ScrollText,
   Server,
   Shield,
+  ShieldAlert,
   ShieldCheck,
+  UserCheck,
   Users,
+  Waypoints,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -27,6 +38,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { usePendingCount } from "@/components/gateway/use-pending-count";
 
 interface NavGroup {
   title: string;
@@ -36,6 +48,8 @@ interface NavGroup {
   url: string;
   /** Route prefix used to keep the parent item highlighted on child pages. */
   match: string;
+  /** Count shown next to the item when above zero. */
+  badge?: number;
 }
 
 const NAV_MAIN: NavGroup[] = [
@@ -89,10 +103,105 @@ const NAV_MAIN: NavGroup[] = [
   },
 ];
 
+const NAV_GATEWAY: NavGroup[] = [
+  {
+    title: "Overview",
+    description: "Tool calls and decisions",
+    icon: Gauge,
+    iconClassName: "text-teal-600 dark:text-teal-400",
+    url: "/gateway",
+    match: "/gateway",
+  },
+  {
+    title: "Agent map",
+    description: "Who calls what, and how it went",
+    icon: Waypoints,
+    iconClassName: "text-cyan-600 dark:text-cyan-400",
+    url: "/gateway/map",
+    match: "/gateway/map",
+  },
+  {
+    title: "Traces",
+    description: "One piece of work across hops",
+    icon: Route,
+    iconClassName: "text-fuchsia-600 dark:text-fuchsia-400",
+    url: "/gateway/traces",
+    match: "/gateway/traces",
+  },
+  {
+    title: "Policies",
+    description: "CEL rules: allow, deny, approval, dry run",
+    icon: ScrollText,
+    iconClassName: "text-red-600 dark:text-red-400",
+    url: "/gateway/policies",
+    match: "/gateway/policies",
+  },
+  {
+    title: "Guardrails",
+    description: "Providers, phases and the test chain",
+    icon: ShieldAlert,
+    iconClassName: "text-amber-600 dark:text-amber-400",
+    url: "/gateway/guardrails",
+    match: "/gateway/guardrails",
+  },
+  {
+    title: "Tool changes",
+    description: "Changed tools waiting for re-approval",
+    icon: FileDiff,
+    iconClassName: "text-orange-600 dark:text-orange-400",
+    url: "/gateway/tool-changes",
+    match: "/gateway/tool-changes",
+  },
+  {
+    title: "OpenAPI servers",
+    description: "REST APIs as MCP tools",
+    icon: Waypoints,
+    iconClassName: "text-lime-600 dark:text-lime-400",
+    url: "/gateway/openapi-servers",
+    match: "/gateway/openapi-servers",
+  },
+  {
+    title: "Agents",
+    description: "Identities, limits and keys",
+    icon: Bot,
+    iconClassName: "text-violet-600 dark:text-violet-400",
+    url: "/agents",
+    match: "/agents",
+  },
+  {
+    title: "Connected agents",
+    description: "Grants and chat identities",
+    icon: UserCheck,
+    iconClassName: "text-emerald-600 dark:text-emerald-400",
+    url: "/grants",
+    match: "/grants",
+  },
+  {
+    title: "Approvals",
+    description: "Actions waiting for you",
+    icon: ClipboardCheck,
+    iconClassName: "text-amber-600 dark:text-amber-400",
+    url: "/approvals",
+    match: "/approvals",
+  },
+  {
+    title: "Discover",
+    description: "Find tools and resources",
+    icon: Compass,
+    iconClassName: "text-sky-600 dark:text-sky-400",
+    url: "/discover",
+    match: "/discover",
+  },
+];
+
 export function AppSidebar({ collapsed }: { collapsed: boolean }) {
   const { user, logout } = useAuth();
   const { hasCapability, hasAnyCapability } = useRBAC();
   const { pathname } = useLocation();
+  const pendingCount = usePendingCount();
+  const gatewayGroups = NAV_GATEWAY.map((group) =>
+    group.url === "/approvals" ? { ...group, badge: pendingCount } : group,
+  );
 
   const adminGroups: NavGroup[] = [];
   if (hasCapability(CAPABILITIES.MANAGE_MODEL_PROVIDERS)) {
@@ -106,6 +215,14 @@ export function AppSidebar({ collapsed }: { collapsed: boolean }) {
     });
   }
   if (hasCapability(CAPABILITIES.MANAGE_REGISTRY)) {
+    adminGroups.push({
+      title: "AIGW connections",
+      description: "AI Gateway endpoints for agent LLM access",
+      icon: PlugZap,
+      iconClassName: "text-indigo-600 dark:text-indigo-400",
+      url: "/gateway/connections",
+      match: "/gateway/connections",
+    });
     adminGroups.push({
       title: "Server Registry",
       description: "Approvals and catalog",
@@ -177,6 +294,10 @@ export function AppSidebar({ collapsed }: { collapsed: boolean }) {
             {NAV_MAIN.map((group) => (
               <SidebarLink key={group.title} group={group} pathname={pathname} collapsed />
             ))}
+            <div className="border-sidebar-border my-2 border-t" />
+            {gatewayGroups.map((group) => (
+              <SidebarLink key={group.title} group={group} pathname={pathname} collapsed />
+            ))}
             {adminGroups.length > 0 ? (
               <>
                 <div className="border-sidebar-border my-2 border-t" />
@@ -198,6 +319,20 @@ export function AppSidebar({ collapsed }: { collapsed: boolean }) {
               {NAV_MAIN.map((group) => (
                 <SidebarLink key={group.title} group={group} pathname={pathname} />
               ))}
+            </div>
+
+            <div className="border-sidebar-border mt-5 border-t pt-4">
+              <SidebarHeading
+                title="Gateway"
+                description="Control what agents may do"
+                icon={Waypoints}
+                iconClassName="text-teal-600 dark:text-teal-400"
+              />
+              <div className="mt-2 ml-3 space-y-3">
+                {gatewayGroups.map((group) => (
+                  <SidebarLink key={group.title} group={group} pathname={pathname} />
+                ))}
+              </div>
             </div>
 
             {adminGroups.length > 0 ? (
@@ -285,6 +420,30 @@ function SidebarHeading({
   );
 }
 
+function matchesRoute(pathname: string, match: string): boolean {
+  return pathname === match || pathname.startsWith(`${match}/`);
+}
+
+/** Every route prefix the sidebar can show, admin entries included. */
+const ALL_MATCHES = [
+  ...NAV_MAIN.map((g) => g.match),
+  ...NAV_GATEWAY.map((g) => g.match),
+  "/model-providers",
+  "/gateway/connections",
+  "/admin/server-registry",
+  "/admin/users",
+  "/admin/oauth",
+  "/admin/activity",
+];
+
+/**
+ * A parent prefix (e.g. /gateway, the Overview) must not light up on a page that has its own
+ * entry (/gateway/traces): only the longest matching entry is active.
+ */
+function isShadowed(pathname: string, match: string): boolean {
+  return ALL_MATCHES.some((m) => m.length > match.length && m.startsWith(match) && matchesRoute(pathname, m));
+}
+
 function SidebarLink({
   group,
   pathname,
@@ -294,37 +453,36 @@ function SidebarLink({
   pathname: string;
   collapsed?: boolean;
 }) {
-  const active = pathname === group.match || pathname.startsWith(`${group.match}/`);
+  const active = matchesRoute(pathname, group.match) && !isShadowed(pathname, group.match);
 
   if (collapsed) {
     return (
-      <NavLink
+      <Link
         to={group.url}
+        aria-current={active ? "page" : undefined}
         title={`${group.title} — ${group.description}`}
         className={cn(
-          "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex items-center justify-center rounded-md p-2",
+          "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative flex items-center justify-center rounded-md p-2",
           active && "bg-sidebar-accent text-sidebar-accent-foreground",
         )}
       >
         <group.icon
-          className={cn(
-            "size-4",
-            active ? "text-sidebar-accent-foreground" : group.iconClassName,
-          )}
+          className={cn("size-4", active ? "text-sidebar-accent-foreground" : group.iconClassName)}
         />
-      </NavLink>
+        {group.badge ? (
+          <PendingBadge count={group.badge} className="absolute -top-1 -right-1" />
+        ) : null}
+      </Link>
     );
   }
 
   return (
-    <NavLink
+    <Link
       to={group.url}
       aria-current={active ? "page" : undefined}
       className={cn(
         "text-sidebar-foreground flex items-center gap-2 rounded-md px-2 py-2 transition-colors",
-        active
-          ? "bg-sidebar-accent text-sidebar-accent-foreground"
-          : "hover:bg-sidebar-accent/10",
+        active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/10",
       )}
     >
       <group.icon
@@ -344,6 +502,21 @@ function SidebarLink({
           {group.description}
         </span>
       </span>
-    </NavLink>
+      {group.badge ? <PendingBadge count={group.badge} className="ml-auto" /> : null}
+    </Link>
+  );
+}
+
+function PendingBadge({ count, className }: { count: number; className?: string }) {
+  return (
+    <span
+      aria-label={`${count} pending`}
+      className={cn(
+        "flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-black",
+        className,
+      )}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
   );
 }

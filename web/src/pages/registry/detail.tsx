@@ -34,6 +34,7 @@ import {
 import { CAPABILITIES, useRBAC } from "@/contexts/rbac";
 import type { RegistryServer } from "@/components/servers/types";
 import { ConfigDiff } from "@/components/servers/config-diff";
+import { RiskPolicySection } from "@/components/gateway/risk-policy-section";
 import type { ToolMetadata } from "@/lib/types";
 
 function statusBadgeClass(status: string): string {
@@ -351,6 +352,13 @@ export default function RegistryDetailPage() {
                 ))}
               </CardContent>
             </Card>
+          ) : null}
+
+          {hasCapability(CAPABILITIES.MANAGE_REGISTRY) ? (
+            <RiskPolicySection
+              serverId={server.id}
+              refreshKey={tools.map((tool) => tool.name).join(",")}
+            />
           ) : null}
         </div>
 

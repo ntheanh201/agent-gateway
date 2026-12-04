@@ -1,0 +1,103 @@
+{
+  "id": "20.2-12-idempotency-replay",
+  "title": "The same Idempotency-Key with the same request runs once",
+  "section": "13.2",
+  "role": "application",
+  "requires": [
+    "agent_key",
+    "tool_restart",
+    "portal:ops.engineer"
+  ],
+  "steps": [
+    {
+      "name": "first proposal with the key",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/proposals",
+        "headers": {
+          "Act-For": "{{ops_engineer_email}}",
+          "Idempotency-Key": "conformance-{{run_id}}-idem"
+        },
+        "body": {
+          "method": "POST",
+          "path": "/agent/v1/tools/{{tool_restart}}",
+          "body": {
+            "service_id": "svc-0789",
+            "reason": "conformance 13.2"
+          }
+        }
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "id": "*"
+        }
+      },
+      "capture": {
+        "proposal_id": "$.id"
+      }
+    },
+    {
+      "name": "same key, same request: the first result, no second Proposal",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/proposals",
+        "headers": {
+          "Act-For": "{{ops_engineer_email}}",
+          "Idempotency-Key": "conformance-{{run_id}}-idem"
+        },
+        "body": {
+          "method": "POST",
+          "path": "/agent/v1/tools/{{tool_restart}}",
+          "body": {
+            "service_id": "svc-0789",
+            "reason": "conformance 13.2"
+          }
+        }
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "id": "{{proposal_id}}"
+        }
+      }
+    },
+    {
+      "name": "same key, different request: 422 idempotency-key-reuse",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/proposals",
+        "headers": {
+          "Act-For": "{{ops_engineer_email}}",
+          "Idempotency-Key": "conformance-{{run_id}}-idem"
+        },
+        "body": {
+          "method": "POST",
+          "path": "/agent/v1/tools/{{tool_restart}}",
+          "body": {
+            "service_id": "DNG0567",
+            "reason": "different request"
+          }
+        }
+      },
+      "expect": {
+        "status": 422,
+        "content_type": "application/problem+json",
+        "json": {
+          "type": "urn:agentapp:problem:idempotency-key-reuse"
+        }
+      }
+    },
+    {
+      "name": "cleanup: reject the Proposal",
+      "as": "portal:ops.engineer",
+      "request": {
+        "method": "POST",
+        "path": "/api/gateway/proposals/{{proposal_id}}/reject"
+      },
+      "expect": {
+        "status": 200
+      }
+    }
+  ]
+}

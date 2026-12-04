@@ -137,6 +137,7 @@ export default function ServersRegisterPage() {
   const [name, setName] = useState("");
   const [remoteUrl, setRemoteUrl] = useState("");
   const [description, setDescription] = useState("");
+  const [representativeQueries, setRepresentativeQueries] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState("");
   const [existingLogoUrl, setExistingLogoUrl] = useState("");
@@ -192,6 +193,7 @@ export default function ServersRegisterPage() {
         setOriginalName(server.name);
         setRemoteUrl(server.endpoint ?? "");
         setDescription(server.description ?? "");
+        setRepresentativeQueries((server.representative_queries ?? []).join("\n"));
         setExistingLogoUrl(server.logo_url ?? "");
         setAuthType((server.auth_type as AuthType) ?? "none");
         const config = server.auth_config ?? {};
@@ -550,6 +552,12 @@ export default function ServersRegisterPage() {
       const formData = new FormData();
       formData.append("name", name.trim());
       formData.append("description", description);
+      formData.append("representative_queries", JSON.stringify(
+        representativeQueries
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean),
+      ));
       formData.append("endpoint", remoteUrl.trim());
       formData.append("transport", "http");
       formData.append("auth_type", authType);
@@ -765,6 +773,21 @@ export default function ServersRegisterPage() {
               <p className="text-muted-foreground text-sm">
                 This description will be displayed in the server listing and help users understand
                 what your server provides.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="representativeQueries">Representative queries (Optional)</Label>
+              <Textarea
+                id="representativeQueries"
+                rows={3}
+                value={representativeQueries}
+                placeholder={"What is the error rate of service X?\nAcknowledge incident 1234"}
+                onChange={(event) => setRepresentativeQueries(event.target.value)}
+              />
+              <p className="text-muted-foreground text-sm">
+                One example question per line. These help agents find your server when searching
+                for what it can do.
               </p>
             </div>
 

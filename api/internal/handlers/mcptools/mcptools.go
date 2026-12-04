@@ -24,6 +24,7 @@ import (
 	"mcp-relay/api/internal/rbac"
 	"mcp-relay/api/internal/security"
 	"mcp-relay/api/internal/storage"
+	"mcp-relay/api/internal/toolpins"
 )
 
 // Handler serves the MCP tool routes.
@@ -341,6 +342,14 @@ func (h *Handler) getTools(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, http.StatusInternalServerError, map[string]any{"error": "Tool discovery failed"})
 		return
 	}
+	// Listing tools from an upstream is when a definition change is noticed,
+	// so the pin review queue is updated here too (best effort: discovery must
+	// keep working when a pin cannot be stored).
+	if pins := pinTools(derivedName, tools); len(pins) > 0 {
+		if _, err := toolpins.Sync(r.Context(), h.DB, serverID, pins); err != nil {
+			h.logError("failed to pin discovered tools", err, "server_id", serverID)
+		}
+	}
 	discoveredAt := httpx.NowISO()
 	toolsMetadata := map[string]any{
 		"tools":        tools,
@@ -360,6 +369,29 @@ func (h *Handler) getTools(w http.ResponseWriter, r *http.Request) {
 		"cached":       false,
 		"discoveredAt": discoveredAt,
 	})
+}
+
+// pinTools strips the discovery prefix and renders the tools for toolpins.
+func pinTools(prefix string, tools []map[string]any) []toolpins.Tool {
+	out := make([]toolpins.Tool, 0, len(tools))
+	marker := prefix + "_"
+	for _, tool := range tools {
+		name, _ := tool["name"].(string)
+		name = strings.TrimPrefix(name, marker)
+		if name == "" {
+			continue
+		}
+		description, _ := tool["description"].(string)
+		description = strings.TrimPrefix(description, "["+prefix+"] ")
+		var schema json.RawMessage
+		if raw, ok := tool["inputSchema"]; ok && raw != nil {
+			if encoded, err := json.Marshal(raw); err == nil {
+				schema = encoded
+			}
+		}
+		out = append(out, toolpins.Tool{Name: name, Description: description, InputSchema: schema})
+	}
+	return out
 }
 
 func (h *Handler) refreshTools(w http.ResponseWriter, r *http.Request) {

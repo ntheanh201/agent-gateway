@@ -1,0 +1,35 @@
+{
+  "id": "20.2-01-direct-write-confirmation-required",
+  "title": "A direct write with an Agent Key returns 403 confirmation-required",
+  "section": "9.4",
+  "role": "application",
+  "requires": [
+    "agent_key",
+    "tool_restart",
+    "portal:ops.engineer"
+  ],
+  "steps": [
+    {
+      "name": "write tool called directly with the Agent Key",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/tools/{{tool_restart}}",
+        "headers": {
+          "Act-For": "{{ops_engineer_email}}"
+        },
+        "body": {
+          "service_id": "svc-0789",
+          "reason": "conformance 9.4"
+        }
+      },
+      "expect": {
+        "status": 403,
+        "content_type": "application/problem+json",
+        "json": {
+          "type": "urn:agentapp:problem:confirmation-required",
+          "proposals_url": "*"
+        }
+      }
+    }
+  ]
+}

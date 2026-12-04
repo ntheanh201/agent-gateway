@@ -1,0 +1,9 @@
+{
+  "id": "20.2-13b-agent-waits-retry-after",
+  "title": "The Agent waits at least Retry-After before retrying",
+  "section": "15.3",
+  "role": "agent",
+  "driver": "scenario",
+  "scenario": "retry-after",
+  "notes": "Reference Agent from run.py against a local server that answers 429 Retry-After: 1 once."
+}

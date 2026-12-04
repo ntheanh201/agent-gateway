@@ -1,0 +1,129 @@
+{
+  "id": "20.2-03-revoked-grant",
+  "title": "A revoked Grant fails the next request and sends grant.revoked",
+  "section": "7.4",
+  "role": "application",
+  "requires": [
+    "agent_key",
+    "tool_metric",
+    "portal:shift.lead"
+  ],
+  "steps": [
+    {
+      "name": "find shift.lead's grant for this Agent",
+      "as": "portal:shift.lead",
+      "request": {
+        "method": "GET",
+        "path": "/api/grants"
+      },
+      "expect": {
+        "status": 200,
+        "json": {
+          "grants": "*"
+        }
+      },
+      "capture": {
+        "grant_id": {
+          "path": "$.grants",
+          "where": {
+            "agent_id": "{{agent_id}}"
+          },
+          "field": "id"
+        },
+        "grant_profile_id": {
+          "path": "$.grants",
+          "where": {
+            "agent_id": "{{agent_id}}"
+          },
+          "field": "profile_id"
+        }
+      }
+    },
+    {
+      "name": "read the last event id",
+      "request": {
+        "method": "GET",
+        "path": "/agent/v1/events?limit=500"
+      },
+      "expect": {
+        "status": 200
+      },
+      "capture": {
+        "last_event_id": "$.events[-1].id"
+      }
+    },
+    {
+      "name": "shift.lead revokes the Grant",
+      "as": "portal:shift.lead",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/grants/{{grant_id}}"
+      },
+      "expect": {
+        "status": [
+          200,
+          204
+        ]
+      }
+    },
+    {
+      "name": "the very next agent request has no Grant",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/tools/{{tool_metric}}",
+        "headers": {
+          "Act-For": "{{shift_lead_email}}"
+        },
+        "body": {}
+      },
+      "expect": {
+        "status": 403,
+        "content_type": "application/problem+json",
+        "json": {
+          "type": "urn:agentapp:problem:no-grant"
+        }
+      }
+    },
+    {
+      "name": "agentapp.grant.revoked arrived for this user",
+      "request": {
+        "method": "GET",
+        "path": "/agent/v1/events?after={{last_event_id}}&limit=100"
+      },
+      "expect": {
+        "status": 200,
+        "json": {
+          "events": [
+            {
+              "type": "agentapp.grant.revoked",
+              "data": {
+                "user": "*"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "restore the fixture: shift.lead grants read-only again",
+      "as": "portal:shift.lead",
+      "request": {
+        "method": "POST",
+        "path": "/api/grants",
+        "body": {
+          "agent_id": "{{agent_id}}",
+          "profile_id": "{{grant_profile_id}}",
+          "max_risk": "read",
+          "allowed_tools": []
+        }
+      },
+      "expect": {
+        "status": [
+          200,
+          201
+        ]
+      }
+    }
+  ],
+  "notes": "The deleted Grant is recreated at the end so later cases keep the fixture."
+}

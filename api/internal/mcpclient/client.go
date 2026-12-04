@@ -35,12 +35,22 @@ const ClientVersion = "1.0.0"
 // ConnectTimeout is the per-server connection timeout (the SDK's 30s race).
 const ConnectTimeout = 30 * time.Second
 
+// Backend is an in-process tool source attached to a server config. The
+// gateway serves OpenAPI-backed servers through it instead of an MCP endpoint;
+// listing, calling and the handshake skip the network.
+type Backend interface {
+	ListTools(ctx context.Context) ([]map[string]any, error)
+	CallTool(ctx context.Context, name string, args any) (json.RawMessage, error)
+}
+
 // ServerConfig is one upstream MCP server entry.
 type ServerConfig struct {
 	Name        string
 	Endpoint    string
 	Headers     map[string]string
 	AccessToken string
+	// Backend, when set, replaces the upstream MCP connection.
+	Backend Backend
 }
 
 // JSONRPCError is a JSON-RPC level error returned by an upstream server.
@@ -84,6 +94,9 @@ type transport interface {
 // and falling back to SSE when the connection error matches the SDK's fallback
 // conditions.
 func (c *Client) Connect(ctx context.Context) error {
+	if c.cfg.Backend != nil {
+		return nil
+	}
 	attemptCtx, cancel := context.WithTimeout(ctx, ConnectTimeout)
 	err := c.connectOnce(attemptCtx, false)
 	timedOut := ctx.Err() == nil && errors.Is(attemptCtx.Err(), context.DeadlineExceeded)
@@ -180,6 +193,9 @@ func isSupportedProtocol(v string) bool {
 // ListTools calls tools/list and returns the upstream tool objects unchanged
 // (no prefixing).
 func (c *Client) ListTools(ctx context.Context) ([]map[string]any, error) {
+	if c.cfg.Backend != nil {
+		return c.cfg.Backend.ListTools(ctx)
+	}
 	raw, err := c.call(ctx, "tools/list", map[string]any{})
 	if err != nil {
 		return nil, err
@@ -200,6 +216,9 @@ func (c *Client) ListTools(ctx context.Context) ([]map[string]any, error) {
 
 // CallTool calls tools/call and returns the raw CallToolResult object.
 func (c *Client) CallTool(ctx context.Context, name string, args any) (json.RawMessage, error) {
+	if c.cfg.Backend != nil {
+		return c.cfg.Backend.CallTool(ctx, name, args)
+	}
 	if args == nil {
 		args = map[string]any{}
 	}

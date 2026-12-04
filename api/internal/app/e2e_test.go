@@ -69,6 +69,11 @@ func TestEndToEndTaskWithMCPTool(t *testing.T) {
 		`[{"name":"echo","description":"Echo text","enabled":true}]`, serverID); err != nil {
 		t.Fatal(err)
 	}
+	// Unannotated tools default to "write" and would wait for approval.
+	if _, err := e.DB.Exec(t.Context(),
+		`INSERT INTO tool_policies (server_id, tool_name, risk) VALUES ($1, 'echo', 'read')`, serverID); err != nil {
+		t.Fatal(err)
+	}
 	allowed := []map[string]any{{
 		"name":        "echo",
 		"description": "Echo text",

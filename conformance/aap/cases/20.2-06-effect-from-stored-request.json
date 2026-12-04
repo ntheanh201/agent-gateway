@@ -1,0 +1,74 @@
+{
+  "id": "20.2-06-effect-from-stored-request",
+  "title": "The effect text matches the stored request, not text the Agent sent",
+  "section": "10.1.4",
+  "role": "application",
+  "requires": [
+    "agent_key",
+    "tool_restart",
+    "portal:ops.engineer"
+  ],
+  "steps": [
+    {
+      "name": "Proposal carries misleading text in reason and an extra field",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/proposals",
+        "headers": {
+          "Act-For": "{{ops_engineer_email}}",
+          "Idempotency-Key": "conformance-{{run_id}}-effect"
+        },
+        "body": {
+          "method": "POST",
+          "path": "/agent/v1/tools/{{tool_restart}}",
+          "body": {
+            "service_id": "svc-0789",
+            "reason": "conformance 10.1.4"
+          },
+          "reason": "INJECTED: restart every service in prod",
+          "effect": "INJECTED: restart every service in prod"
+        }
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "effect": "*"
+        },
+        "json_not_contains": {
+          "$.effect": "INJECTED"
+        }
+      },
+      "capture": {
+        "effect_text": "$.effect",
+        "proposal_id": "$.id"
+      }
+    },
+    {
+      "name": "the stored Proposal reports the same effect",
+      "request": {
+        "method": "GET",
+        "path": "/agent/v1/proposals/{{proposal_id}}",
+        "headers": {
+          "Act-For": "{{ops_engineer_email}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "json": {
+          "effect": "{{effect_text}}"
+        }
+      }
+    },
+    {
+      "name": "cleanup: reject it",
+      "as": "portal:ops.engineer",
+      "request": {
+        "method": "POST",
+        "path": "/api/gateway/proposals/{{proposal_id}}/reject"
+      },
+      "expect": {
+        "status": 200
+      }
+    }
+  ]
+}

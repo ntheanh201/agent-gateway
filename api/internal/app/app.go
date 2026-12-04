@@ -10,31 +10,51 @@ import (
 	"github.com/go-chi/chi/v5"
 	"log/slog"
 
+	"mcp-relay/api/internal/agentevents"
+	"mcp-relay/api/internal/aigwsync"
 	"mcp-relay/api/internal/audit"
 	"mcp-relay/api/internal/auth"
 	"mcp-relay/api/internal/config"
 	"mcp-relay/api/internal/database"
 	"mcp-relay/api/internal/email"
+	a2aproxyhandlers "mcp-relay/api/internal/handlers/a2aproxy"
+	agentapihandlers "mcp-relay/api/internal/handlers/agentapi"
+	agenteventhandlers "mcp-relay/api/internal/handlers/agentevents"
+	"mcp-relay/api/internal/handlers/agentopenapi"
+	agenthandlers "mcp-relay/api/internal/handlers/agents"
+	aigwhandlers "mcp-relay/api/internal/handlers/aigw"
 	"mcp-relay/api/internal/handlers/apikeys"
+	ardhandler "mcp-relay/api/internal/handlers/ard"
 	audithandlers "mcp-relay/api/internal/handlers/auditlogs"
 	authhandlers "mcp-relay/api/internal/handlers/auth"
+	gatewayhandlers "mcp-relay/api/internal/handlers/gateway"
+	gatewayevents "mcp-relay/api/internal/handlers/gatewayevents"
+	"mcp-relay/api/internal/handlers/gatewaygraph"
+	granthandlers "mcp-relay/api/internal/handlers/grants"
+	guardrailhandlers "mcp-relay/api/internal/handlers/guardrailhandlers"
 	"mcp-relay/api/internal/handlers/health"
 	"mcp-relay/api/internal/handlers/mcpprofiles"
 	"mcp-relay/api/internal/handlers/mcpservers"
 	"mcp-relay/api/internal/handlers/mcpsse"
 	"mcp-relay/api/internal/handlers/mcptools"
 	"mcp-relay/api/internal/handlers/oauth"
+	"mcp-relay/api/internal/handlers/openapiservers"
+	otlphandlers "mcp-relay/api/internal/handlers/otlp"
+	policyhandlers "mcp-relay/api/internal/handlers/policies"
 	"mcp-relay/api/internal/handlers/profiles"
 	rbachandlers "mcp-relay/api/internal/handlers/rbac"
 	runhandlers "mcp-relay/api/internal/handlers/runs"
 	taskhandlers "mcp-relay/api/internal/handlers/tasks"
+	toolchanges "mcp-relay/api/internal/handlers/toolchanges"
 	"mcp-relay/api/internal/handlers/users"
 	webhookhandlers "mcp-relay/api/internal/handlers/webhooks"
 	"mcp-relay/api/internal/handlers/wellknown"
 	"mcp-relay/api/internal/httpx"
+	"mcp-relay/api/internal/idempotency"
 	"mcp-relay/api/internal/modelproviders"
 	"mcp-relay/api/internal/oauthserver"
 	"mcp-relay/api/internal/oidc"
+	"mcp-relay/api/internal/policy"
 	"mcp-relay/api/internal/profilemcp"
 	"mcp-relay/api/internal/rbac"
 	"mcp-relay/api/internal/session"
@@ -58,6 +78,9 @@ type App struct {
 	Providers   *modelproviders.Service
 	OAuthEngine *oauthserver.Service
 	Runner      *tasks.Runner
+	AIGW        *aigwsync.Syncer
+	Events      *agentevents.Service
+	Grants      *granthandlers.Handler
 }
 
 // New builds the application.
@@ -87,7 +110,11 @@ func New(ctx context.Context, cfg *config.Config, db *database.DB, log *slog.Log
 	r.Use(httpx.CORS(cfg.CORSOrigins()))
 	r.Use(httpx.MaxBodyBytes(8 << 20))
 	r.Use(a.Session.Middleware)
+	r.Use(policy.ClientIP)
 	r.Use(noCacheAPI)
+
+	// AAP §13: idempotency keys are kept for idempotency_retention.
+	idempotency.StartSweeper(ctx, db, log, time.Hour)
 
 	healthHandler := &health.Handler{Config: cfg}
 	healthHandler.Register(r)
@@ -112,6 +139,10 @@ func New(ctx context.Context, cfg *config.Config, db *database.DB, log *slog.Log
 
 	mcpServersHandler := mcpservers.NewHandler(db, cfg, a.Auth, a.RBAC, a.Audit, a.Storage, log)
 	mcpServersHandler.Register(r)
+	// AF.1 #4: REST APIs described by OpenAPI become tools the gateway serves.
+	(&openapiservers.Handler{DB: db, Config: cfg, Auth: a.Auth, RBAC: a.RBAC, Audit: a.Audit, Log: log}).Register(r)
+	// AF.8 #37.3: a tool whose description or schema changed waits for review.
+	(&toolchanges.Handler{DB: db, Auth: a.Auth, RBAC: a.RBAC, Audit: a.Audit, Log: log}).Register(r)
 	mcpToolsHandler := mcptools.NewHandler(db, cfg, a.Auth, a.RBAC, a.Audit, a.Storage, log)
 	mcpToolsHandler.Register(r)
 	mcpSSEHandler := mcpsse.NewHandler(db, cfg, a.Auth, a.RBAC, a.Audit, a.Storage, log)
@@ -122,6 +153,15 @@ func New(ctx context.Context, cfg *config.Config, db *database.DB, log *slog.Log
 
 	mcpProfilesHandler := mcpprofiles.NewHandler(db, cfg, a.Auth, a.RBAC, a.Audit, a.Storage, log)
 	mcpProfilesHandler.Register(r)
+
+	gatewayEventsHandler := &gatewayevents.Handler{DB: db, Auth: a.Auth, RBAC: a.RBAC, Log: log}
+	gatewayEventsHandler.Register(r)
+	(&gatewaygraph.Handler{DB: db, Auth: a.Auth, RBAC: a.RBAC, Log: log}).Register(r)
+	// OTLP/HTTP receiver for the spans agents write about their own work.
+	(&otlphandlers.Handler{DB: db, Log: log}).Register(r)
+
+	ardHandler := &ardhandler.Handler{DB: db, Config: cfg, Log: log}
+	ardHandler.Register(r)
 
 	engine, err := oauthserver.New(db, cfg, log)
 	if err != nil {
@@ -142,6 +182,35 @@ func New(ctx context.Context, cfg *config.Config, db *database.DB, log *slog.Log
 	runHandler.Register(r)
 	webhookHandler := webhookhandlers.NewHandler(db, cfg, a.Auth, a.Audit, log)
 	webhookHandler.Register(r)
+
+	gatewayhandlers.NewHandler(db, cfg, a.Auth, a.RBAC, log).Register(r)
+	guardrailhandlers.New(db, cfg.IronSecret, a.Auth, a.RBAC, a.Audit, log).Register(r)
+	policyhandlers.NewHandler(db, a.Auth, a.RBAC, a.Audit, log).Register(r)
+	// LLM keys in the AI Gateways declared in the console; AIGW_* env variables
+	// bootstrap the "default" connection.
+	a.AIGW = &aigwsync.Syncer{
+		DB: db, Audit: a.Audit, Log: log, Secret: cfg.IronSecret,
+		Interval: time.Duration(cfg.AIGWSyncInterval) * time.Second,
+	}
+	if err := a.AIGW.Bootstrap(ctx, cfg); err != nil {
+		return nil, fmt.Errorf("initialize AIGW connection: %w", err)
+	}
+	(&agenthandlers.Handler{DB: db, Config: cfg, Auth: a.Auth, RBAC: a.RBAC, Audit: a.Audit, Log: log, LLM: a.AIGW}).Register(r)
+	// A2A calls between agents go through the gateway.
+	a2aproxyhandlers.New(db, cfg, a.Audit, log).Register(r)
+	(&aigwhandlers.Handler{DB: db, Auth: a.Auth, RBAC: a.RBAC, Audit: a.Audit, Sync: a.AIGW, Log: log}).Register(r)
+
+	// AAP §11: the agent event stream.
+	a.Events = agentevents.NewService(db, log)
+	(&agenteventhandlers.Handler{DB: db, Config: cfg, Auth: a.Auth, RBAC: a.RBAC, Events: a.Events, Log: log}).Register(r)
+
+	// AAP §7: grants and chat identity links in the portal, and the agent API.
+	a.Grants = &granthandlers.Handler{DB: db, Auth: a.Auth, RBAC: a.RBAC, Audit: a.Audit, Log: log}
+	a.Grants.Register(r)
+	(&agentapihandlers.Handler{DB: db, Config: cfg, Audit: a.Audit, Log: log}).Register(r)
+
+	// AAP §12: the OpenAPI description of the agent API.
+	(&agentopenapi.Handler{DB: db, Config: cfg, Log: log}).Register(r)
 
 	executor := profilemcp.NewExecutor(db, cfg, log)
 	a.Runner = tasks.NewRunner(db, cfg, log, executor)

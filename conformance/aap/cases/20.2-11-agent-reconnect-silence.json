@@ -1,0 +1,9 @@
+{
+  "id": "20.2-11-agent-reconnect-silence",
+  "title": "Silence of twice ping_interval makes the Agent reconnect",
+  "section": "11.4.2",
+  "role": "agent",
+  "driver": "scenario",
+  "scenario": "reconnect",
+  "notes": "Reference Agent from run.py against a local server that stops sending keepalives."
+}

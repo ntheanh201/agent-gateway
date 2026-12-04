@@ -24,22 +24,26 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
+	"mcp-relay/api/internal/agents"
 	"mcp-relay/api/internal/audit"
 	"mcp-relay/api/internal/auth"
 	"mcp-relay/api/internal/config"
 	"mcp-relay/api/internal/database"
+	"mcp-relay/api/internal/gate"
 	"mcp-relay/api/internal/httpx"
 	"mcp-relay/api/internal/mcpclient"
 	"mcp-relay/api/internal/oauthserver"
 	"mcp-relay/api/internal/profilemcp"
 	"mcp-relay/api/internal/rbac"
 	"mcp-relay/api/internal/storage"
+	"mcp-relay/api/internal/tracectx"
 )
 
 // Handler serves the profile MCP endpoints.
@@ -65,11 +69,13 @@ func NewHandler(db *database.DB, cfg *config.Config, a *auth.Service, rb *rbac.S
 }
 
 // Register mounts the profile MCP endpoints.
-func (h *Handler) Register(r chi.Router) {
+func (h *Handler) Register(router chi.Router) {
+	// Every MCP request has a W3C trace context (tracectx).
+	r := router.With(tracectx.Middleware)
 	// Route 25: JSON-RPC endpoint with OAuth-aware authentication.
 	r.Post("/api/profiles/{profileId}/mcp", h.jsonrpc)
 
-	authenticated := h.Auth.Authenticate
+	authenticated := h.streamAuth
 	// Doubled-prefix streamable routes (the effective paths).
 	r.With(authenticated).Get("/api/api/mcp/{profileId}", h.streamGET)
 	r.With(authenticated).Post("/api/api/mcp/{profileId}", h.streamPOST)
@@ -127,7 +133,11 @@ type jsonrpcRequest struct {
 
 func (h *Handler) jsonrpc(w http.ResponseWriter, r *http.Request) {
 	profileID := chi.URLParam(r, "profileId")
-	user, ok := h.authenticateWithOAuth(w, r, profileID)
+	user, caller, ok := h.authenticateWithOAuth(w, r, profileID)
+	if !ok {
+		return
+	}
+	r, agent, ok := h.admit(w, r, caller, user.ID, profileID)
 	if !ok {
 		return
 	}
@@ -171,6 +181,11 @@ func (h *Handler) jsonrpc(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, http.StatusOK, h.initializeResult(message.ID, profileName, "2024-11-05", false))
 	case "tools/list":
 		tools, err := session.ListTools(r.Context())
+		var denial *agents.Denial
+		if errors.As(err, &denial) {
+			h.writeJSONRPCError(w, denial.Status, message.ID, codeDenied, denial.Message)
+			return
+		}
 		if err != nil {
 			h.writeJSONRPCError(w, http.StatusInternalServerError, message.ID, -32603, "Internal server error")
 			return
@@ -187,7 +202,14 @@ func (h *Handler) jsonrpc(w http.ResponseWriter, r *http.Request) {
 			Server    string          `json:"server"`
 		}
 		_ = json.Unmarshal(message.Params, &params)
-		result, err := session.CallTool(r.Context(), params.Name, params.Arguments)
+		callCtx := gate.WithClient(r.Context(), h.clientLabel(r))
+		result, outcome, err := session.CallToolGated(callCtx, params.Name, params.Arguments)
+		var limited *gate.RateLimitError
+		if errors.As(err, &limited) {
+			w.Header().Set("Retry-After", strconv.Itoa(limited.RetryAfterSeconds()))
+			h.writeJSONRPCError(w, http.StatusTooManyRequests, message.ID, codeRateLimited, limited.Message)
+			return
+		}
 		if err != nil {
 			httpx.JSON(w, http.StatusOK, map[string]any{
 				"jsonrpc": "2.0",
@@ -214,7 +236,14 @@ func (h *Handler) jsonrpc(w http.ResponseWriter, r *http.Request) {
 		if params.Server != "" {
 			details["server_name"] = params.Server
 		}
-		h.logAudit(r.Context(), audit.EventToolCallExecuted, user.ID, details)
+		if agent != nil {
+			details["agent_id"] = agent.ID
+		}
+		details["gateway_decision"] = outcome.Decision
+		// A proposal has not executed anything; the gate audits it itself.
+		if outcome.Decision != gate.DecisionProposal {
+			h.logAudit(r.Context(), audit.EventToolCallExecuted, user.ID, details)
+		}
 		httpx.JSON(w, http.StatusOK, map[string]any{
 			"jsonrpc": "2.0",
 			"id":      jsonIDValue(message.ID),
@@ -319,12 +348,18 @@ type oauthTokenData struct {
 	Scope    string
 }
 
-func (h *Handler) authenticateWithOAuth(w http.ResponseWriter, r *http.Request, profileID string) (*auth.User, bool) {
+func (h *Handler) authenticateWithOAuth(w http.ResponseWriter, r *http.Request, profileID string) (*auth.User, agents.Caller, bool) {
+	var caller agents.Caller
 	authHeader := r.Header.Get("Authorization")
 	if strings.HasPrefix(authHeader, "Bearer ") {
 		token := strings.TrimPrefix(authHeader, "Bearer ")
+		if agents.IsKey(token) {
+			return h.authenticateAgentKey(w, r, token)
+		}
 		if oauthserver.KeyHasPrefix(token, oauthserver.PrefixAccessToken) {
-			return h.authenticateOAuthToken(w, r, profileID, token)
+			user, clientID, ok := h.authenticateOAuthToken(w, r, profileID, token)
+			caller.OAuthClientID = clientID
+			return user, caller, ok
 		}
 	}
 	if profileID != "" && authHeader == "" {
@@ -337,18 +372,18 @@ func (h *Handler) authenticateWithOAuth(w http.ResponseWriter, r *http.Request, 
 			"error_description": "OAuth token required for profile MCP access",
 			"resource":          resourceURI,
 		})
-		return nil, false
+		return nil, caller, false
 	}
 
 	principal, err := h.Auth.AuthenticateRequest(r)
 	if err != nil {
 		httpx.WriteError(w, err)
-		return nil, false
+		return nil, caller, false
 	}
-	return principal.User, true
+	return principal.User, caller, true
 }
 
-func (h *Handler) authenticateOAuthToken(w http.ResponseWriter, r *http.Request, profileID, token string) (*auth.User, bool) {
+func (h *Handler) authenticateOAuthToken(w http.ResponseWriter, r *http.Request, profileID, token string) (*auth.User, string, bool) {
 	data, err := h.validateAccessToken(r.Context(), token)
 	if err != nil {
 		if errors.Is(err, errInvalidToken) {
@@ -356,20 +391,20 @@ func (h *Handler) authenticateOAuthToken(w http.ResponseWriter, r *http.Request,
 				"error":             "invalid_token",
 				"error_description": "Invalid or expired access token",
 			})
-			return nil, false
+			return nil, "", false
 		}
 		httpx.JSON(w, http.StatusInternalServerError, map[string]any{
 			"error":             "server_error",
 			"error_description": "Internal server error during token validation",
 		})
-		return nil, false
+		return nil, "", false
 	}
 	if !weakProfileID.MatchString(profileID) {
 		httpx.JSON(w, http.StatusBadRequest, map[string]any{
 			"error":             "invalid_request",
 			"error_description": "Valid profile ID required",
 		})
-		return nil, false
+		return nil, "", false
 	}
 	expectedResource := h.Config.CORSOrigin + "/api/profiles/" + profileID + "/mcp"
 	if data.Resource == "" {
@@ -377,7 +412,7 @@ func (h *Handler) authenticateOAuthToken(w http.ResponseWriter, r *http.Request,
 			"error":             "invalid_token",
 			"error_description": "Token missing resource binding",
 		})
-		return nil, false
+		return nil, "", false
 	}
 	if data.Resource != expectedResource {
 		w.Header().Set("WWW-Authenticate",
@@ -386,7 +421,7 @@ func (h *Handler) authenticateOAuthToken(w http.ResponseWriter, r *http.Request,
 			"error":             "insufficient_scope",
 			"error_description": "Access token not valid for this profile resource",
 		})
-		return nil, false
+		return nil, "", false
 	}
 
 	var ownerID string
@@ -397,21 +432,21 @@ func (h *Handler) authenticateOAuthToken(w http.ResponseWriter, r *http.Request,
 			"error":             "invalid_request",
 			"error_description": "Profile not found",
 		})
-		return nil, false
+		return nil, "", false
 	}
 	if err != nil {
 		httpx.JSON(w, http.StatusInternalServerError, map[string]any{
 			"error":             "server_error",
 			"error_description": "Internal server error",
 		})
-		return nil, false
+		return nil, "", false
 	}
 	if ownerID != data.UserID {
 		httpx.JSON(w, http.StatusForbidden, map[string]any{
 			"error":             "insufficient_scope",
 			"error_description": "Access denied: profile ownership required",
 		})
-		return nil, false
+		return nil, "", false
 	}
 
 	now := httpx.NowISO()
@@ -422,7 +457,7 @@ func (h *Handler) authenticateOAuthToken(w http.ResponseWriter, r *http.Request,
 		Name:      &data.Username,
 		CreatedAt: now,
 		UpdatedAt: now,
-	}, true
+	}, data.ClientID, true
 }
 
 var errInvalidToken = errors.New("invalid access token")
@@ -441,6 +476,24 @@ func (h *Handler) signingSecret() string {
 		h.signingValue = secret
 	})
 	return h.signingValue
+}
+
+// clientLabel says how the calling agent authenticated, for gateway events.
+func (h *Handler) clientLabel(r *http.Request) string {
+	token, bearer := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	switch {
+	case !bearer:
+		return "session"
+	case agents.IsKey(token):
+		return "agent:" + token[:min(len(token), len(agents.KeyPrefix)+6)]
+	case oauthserver.KeyHasPrefix(token, oauthserver.PrefixAccessToken):
+		if data, err := h.validateAccessToken(r.Context(), token); err == nil {
+			return "oauth:" + data.ClientID
+		}
+		return "oauth:unknown"
+	default:
+		return "apikey:" + token[:min(len(token), len(auth.APIKeyPrefix)+6)]
+	}
 }
 
 // validateAccessToken is the getAccessToken model call from §14.4.2. Note that
@@ -611,7 +664,7 @@ func (h *Handler) streamGET(w http.ResponseWriter, r *http.Request) {
 		return mcpclient.WriteEvent(w, event, data)
 	}
 	lastEndpoint := time.Time{}
-	ctx := r.Context()
+	ctx := gate.WithClient(r.Context(), h.clientLabel(r))
 	for {
 		if ctx.Err() != nil {
 			return
@@ -705,6 +758,10 @@ func (h *Handler) handleStreamMessage(ctx context.Context, client *profilemcp.Se
 		return nil
 	case "tools/list":
 		tools, err := client.ListTools(ctx)
+		var denial *agents.Denial
+		if errors.As(err, &denial) {
+			return rpcError(codeDenied, denial.Message)
+		}
 		if err != nil {
 			return rpcError(-32603, "Internal error")
 		}
@@ -729,6 +786,10 @@ func (h *Handler) handleStreamMessage(ctx context.Context, client *profilemcp.Se
 			}
 		}
 		result, err := client.CallTool(ctx, name, arguments)
+		var limited *gate.RateLimitError
+		if errors.As(err, &limited) {
+			return rpcError(codeRateLimited, limited.Message)
+		}
 		if err != nil {
 			return rpcError(-32603, "Internal error")
 		}

@@ -1,0 +1,12 @@
+{
+  "id": "20.2-08-resume-stream-gap",
+  "title": "Resume from an id older than the log sends stream.gap",
+  "section": "11.4.4",
+  "role": "application",
+  "requires": [
+    "agent_key"
+  ],
+  "driver": "scenario",
+  "scenario": "gap",
+  "notes": "Resumes from event id 0, which is older than any id the log keeps."
+}

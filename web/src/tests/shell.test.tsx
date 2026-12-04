@@ -85,4 +85,32 @@ describe("sidebar capability filtering", () => {
     vi.doUnmock("@/contexts/auth");
     vi.doUnmock("@/contexts/rbac");
   });
+
+  it("highlights only the most specific entry on gateway sub-pages", async () => {
+    vi.doMock("@/contexts/auth", () => ({
+      useAuth: () => ({ user: { name: "Admin", email: "admin@example.com" }, logout: vi.fn() }),
+    }));
+    vi.doMock("@/contexts/rbac", () => ({
+      CAPABILITIES: {},
+      useRBAC: () => ({ hasCapability: () => true, hasAnyCapability: () => true }),
+    }));
+    vi.resetModules();
+    const { AppSidebar } = await import("@/components/layout/app-sidebar");
+    for (const [path, expected] of [
+      ["/gateway/traces/abc", "Traces"],
+      ["/gateway/map", "Agent map"],
+      ["/gateway", "Overview"],
+    ] as const) {
+      const { unmount } = render(
+        <MemoryRouter initialEntries={[path]}>
+          <AppSidebar collapsed={false} />
+        </MemoryRouter>,
+      );
+      const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
+      expect(current.map((a) => a.textContent)).toEqual([expect.stringContaining(expected)]);
+      unmount();
+    }
+    vi.doUnmock("@/contexts/auth");
+    vi.doUnmock("@/contexts/rbac");
+  });
 });

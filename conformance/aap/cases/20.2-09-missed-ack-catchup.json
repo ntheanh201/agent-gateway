@@ -1,0 +1,11 @@
+{
+  "id": "20.2-09-missed-ack-catchup",
+  "title": "A missed ack leaves the event in the catch-up list",
+  "section": "11.5.2",
+  "role": "application",
+  "requires": [
+    "agent_key"
+  ],
+  "driver": "scenario",
+  "scenario": "missed-ack"
+}

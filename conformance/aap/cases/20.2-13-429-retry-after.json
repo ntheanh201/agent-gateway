@@ -1,0 +1,38 @@
+{
+  "id": "20.2-13-429-retry-after",
+  "title": "429 carries Retry-After",
+  "section": "15.2",
+  "role": "application",
+  "requires": [
+    "agent_key"
+  ],
+  "steps": [
+    {
+      "name": "burst requests until the per-Agent limit trips",
+      "request": {
+        "method": "GET",
+        "path": "/agent/v1/me"
+      },
+      "repeat": {
+        "times": 400,
+        "until_status": 429
+      },
+      "expect": {
+        "status": 429,
+        "content_type": "application/problem+json",
+        "headers": {
+          "Retry-After": "*"
+        },
+        "json": {
+          "type": "urn:agentapp:problem:rate-limited"
+        }
+      },
+      "capture_headers": {
+        "retry_after": "Retry-After"
+      },
+      "retry_rate_limit": false
+    }
+  ],
+  "cooldown": 61,
+  "notes": "The Agent half (wait at least Retry-After) is case 20.2-13b."
+}

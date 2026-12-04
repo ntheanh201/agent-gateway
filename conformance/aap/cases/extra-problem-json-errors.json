@@ -1,0 +1,62 @@
+{
+  "id": "extra-problem-json-errors",
+  "title": "Errors use the application/problem+json media type",
+  "section": "14.1",
+  "role": "application",
+  "requires": [
+    "agent_key",
+    "tool_restart",
+    "tool_metric",
+    "portal:admin"
+  ],
+  "steps": [
+    {
+      "name": "401 for an unknown Agent Key",
+      "as": "none",
+      "request": {
+        "method": "GET",
+        "path": "/agent/v1/me",
+        "headers": {
+          "Authorization": "Bearer agt_conformance_invalid_key"
+        }
+      },
+      "expect": {
+        "status": 401,
+        "content_type": "application/problem+json"
+      }
+    },
+    {
+      "name": "403 no-grant",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/tools/{{tool_metric}}",
+        "headers": {
+          "Act-For": "{{admin_email}}"
+        },
+        "body": {}
+      },
+      "expect": {
+        "status": 403,
+        "content_type": "application/problem+json"
+      }
+    },
+    {
+      "name": "403 confirmation-required",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/tools/{{tool_restart}}",
+        "headers": {
+          "Act-For": "{{ops_engineer_email}}"
+        },
+        "body": {
+          "service_id": "svc-0789",
+          "reason": "conformance 14.1"
+        }
+      },
+      "expect": {
+        "status": 403,
+        "content_type": "application/problem+json"
+      }
+    }
+  ]
+}

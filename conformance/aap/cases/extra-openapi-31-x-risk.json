@@ -1,0 +1,11 @@
+{
+  "id": "extra-openapi-31-x-risk",
+  "title": "openapi.json is OpenAPI 3.1 with x-risk on every operation",
+  "section": "9.1, 12.1",
+  "role": "application",
+  "requires": [
+    "agent_key"
+  ],
+  "driver": "scenario",
+  "scenario": "openapi"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "extra-act-for-owner-agent",
+  "title": "Act-For for another user on an owner agent returns 403",
+  "section": "6.7",
+  "role": "application",
+  "requires": [
+    "owner_agent_key",
+    "tool_metric"
+  ],
+  "steps": [
+    {
+      "name": "owner agent asks for a different user",
+      "as": "none",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/tools/{{tool_metric}}",
+        "headers": {
+          "Authorization": "Bearer {{owner_agent_key}}",
+          "Act-For": "{{shift_lead_email}}"
+        },
+        "body": {}
+      },
+      "expect": {
+        "status": 403,
+        "content_type": "application/problem+json"
+      }
+    }
+  ]
+}

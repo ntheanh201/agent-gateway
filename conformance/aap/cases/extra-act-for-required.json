@@ -1,0 +1,28 @@
+{
+  "id": "extra-act-for-required",
+  "title": "A users agent without Act-For returns 400 act-for-required",
+  "section": "8.3",
+  "role": "application",
+  "requires": [
+    "agent_key",
+    "tool_metric"
+  ],
+  "steps": [
+    {
+      "name": "read call with no Act-For header",
+      "act_for": false,
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/tools/{{tool_metric}}",
+        "body": {}
+      },
+      "expect": {
+        "status": 400,
+        "content_type": "application/problem+json",
+        "json": {
+          "type": "urn:agentapp:problem:act-for-required"
+        }
+      }
+    }
+  ]
+}

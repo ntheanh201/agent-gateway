@@ -17,6 +17,7 @@ import (
 	"mcp-relay/api/internal/config"
 	"mcp-relay/api/internal/database"
 	"mcp-relay/api/internal/email"
+	"mcp-relay/api/internal/gate"
 	"mcp-relay/api/internal/httpx"
 	"mcp-relay/api/internal/modelproviders"
 )
@@ -752,7 +753,8 @@ func (r *Runner) executeToolCalls(ctx context.Context, rc *runContext, calls []a
 		if r.Executor == nil {
 			execErr = fmt.Errorf("No profile tool executor configured")
 		} else {
-			output, execErr = r.Executor.CallTool(ctx, rc.Profile.ID, rc.Profile.UserID, call.Name, argsRaw)
+			callCtx := gate.WithClient(ctx, "task:"+rc.Run.TaskID)
+			output, execErr = r.Executor.CallTool(callCtx, rc.Profile.ID, rc.Profile.UserID, call.Name, argsRaw)
 		}
 
 		var formatted any

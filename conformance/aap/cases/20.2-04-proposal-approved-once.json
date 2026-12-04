@@ -1,0 +1,71 @@
+{
+  "id": "20.2-04-proposal-approved-once",
+  "title": "A Proposal is approved once, and a second approval fails",
+  "section": "10.2.1",
+  "role": "application",
+  "requires": [
+    "agent_key",
+    "tool_restart",
+    "portal:ops.engineer"
+  ],
+  "steps": [
+    {
+      "name": "create the Proposal",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/proposals",
+        "headers": {
+          "Act-For": "{{ops_engineer_email}}",
+          "Idempotency-Key": "conformance-{{run_id}}-once"
+        },
+        "body": {
+          "method": "POST",
+          "path": "/agent/v1/tools/{{tool_restart}}",
+          "body": {
+            "service_id": "svc-0789",
+            "reason": "conformance 10.2.1"
+          },
+          "reason": "conformance: approved once"
+        }
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "id": "*",
+          "state": "pending",
+          "effect": "*",
+          "approval_url": "*",
+          "expires_at": "*"
+        }
+      },
+      "capture": {
+        "proposal_id": "$.id"
+      }
+    },
+    {
+      "name": "the acting user approves it",
+      "as": "portal:ops.engineer",
+      "request": {
+        "method": "POST",
+        "path": "/api/gateway/proposals/{{proposal_id}}/approve"
+      },
+      "expect": {
+        "status": 200
+      }
+    },
+    {
+      "name": "a second approval is refused",
+      "as": "portal:ops.engineer",
+      "request": {
+        "method": "POST",
+        "path": "/api/gateway/proposals/{{proposal_id}}/approve"
+      },
+      "expect": {
+        "status": [
+          409,
+          422
+        ]
+      }
+    }
+  ]
+}

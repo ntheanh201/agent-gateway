@@ -16,6 +16,7 @@ import (
 	"mcp-relay/api/internal/config"
 	"mcp-relay/api/internal/database"
 	"mcp-relay/api/internal/logging"
+	"mcp-relay/api/internal/otelx"
 )
 
 func main() {
@@ -51,6 +52,20 @@ func main() {
 	}
 	log.Info("database connection established")
 
+	flushTraces, err := otelx.Init(ctx, otelx.Options{
+		Enabled: cfg.OTelEnabled, ServiceName: cfg.OTelServiceName, ServiceVersion: cfg.GitCommit, Log: log,
+	})
+	if err != nil {
+		log.Warn("OpenTelemetry export is off", "error", err)
+	}
+	defer func() { // runs last: flush what the shutdown still recorded
+		flushCtx, flushCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer flushCancel()
+		if err := flushTraces(flushCtx); err != nil {
+			log.Warn("failed to flush OpenTelemetry spans", "error", err)
+		}
+	}()
+
 	a, err := app.New(ctx, cfg, db, log)
 	if err != nil {
 		log.Error("failed to build app", "error", err)
@@ -60,6 +75,12 @@ func main() {
 		a.Runner.Start(ctx)
 		defer a.Runner.Stop()
 	}
+	a.AIGW.Start(ctx)
+	defer a.AIGW.Stop()
+	a.Events.Start(ctx) // ends open streams when ctx ends
+	defer a.Events.Stop()
+	a.Grants.Start(ctx) // ends expired grants and tells their agents
+	defer a.Grants.Stop()
 
 	srv := &http.Server{
 		Addr:              cfg.Host + ":" + itoa(cfg.Port),

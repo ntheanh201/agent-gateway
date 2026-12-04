@@ -1,0 +1,12 @@
+{
+  "id": "20.2-07-resume-last-event-id",
+  "title": "Resume with Last-Event-ID returns the missed events in order",
+  "section": "11.4.3",
+  "role": "application",
+  "requires": [
+    "agent_key"
+  ],
+  "driver": "scenario",
+  "scenario": "resume",
+  "notes": "The Agent side is covered by run.py's AAPAgent, which sends Last-Event-ID."
+}

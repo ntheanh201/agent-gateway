@@ -1,0 +1,33 @@
+{
+  "id": "extra-discovery-members",
+  "title": "The discovery document has every MUST member",
+  "section": "5.2",
+  "role": "application",
+  "steps": [
+    {
+      "as": "none",
+      "request": {
+        "method": "GET",
+        "path": "/.well-known/agent-app.json"
+      },
+      "expect": {
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "aap_version": "0.1",
+          "openapi_url": "*",
+          "events_url": "*",
+          "portal_url": "*",
+          "parameters": {
+            "ping_interval": "*",
+            "ack_deadline": "*",
+            "missed_acks_limit": "*",
+            "event_retention": "*",
+            "proposal_expiry": "*",
+            "idempotency_retention": "*"
+          }
+        }
+      }
+    }
+  ]
+}

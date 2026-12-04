@@ -123,6 +123,16 @@ func setupProfile(t *testing.T, endpoint string, allowedTools string, authType s
 	return f
 }
 
+// allowRead gives a tool an explicit read policy; unannotated tools default to
+// "write" and would otherwise become proposals.
+func allowRead(t *testing.T, f *fixture, tool string) {
+	t.Helper()
+	if _, err := f.env.DB.Exec(context.Background(),
+		`INSERT INTO tool_policies (server_id, tool_name, risk) VALUES ($1, $2, 'read')`, f.serverID, tool); err != nil {
+		t.Fatalf("seed policy: %v", err)
+	}
+}
+
 func TestSessionToolFiltering(t *testing.T) {
 	upstream := newFakeMCP(t, []map[string]any{
 		{"name": "alpha", "description": "Alpha", "inputSchema": map[string]any{"type": "object"}},
@@ -131,6 +141,7 @@ func TestSessionToolFiltering(t *testing.T) {
 	})
 	f := setupProfile(t, upstream.Server.URL,
 		`[{"name":"alpha","enabled":true},{"name":"beta","enabled":false}]`, "none")
+	allowRead(t, f, "alpha")
 
 	session := profilemcp.NewSession(f.env.DB, f.env.Config, f.env.App.Log, f.profileID, f.userID)
 	ctx := context.Background()
@@ -187,12 +198,13 @@ func TestExecutorToolDefs(t *testing.T) {
 		{"name": "alpha", "description": "Alpha", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{}}},
 	})
 	f := setupProfile(t, upstream.Server.URL, `[{"name":"alpha","enabled":true}]`, "none")
+	allowRead(t, f, "alpha")
 	exec := profilemcp.NewExecutor(f.env.DB, f.env.Config, f.env.App.Log)
 	tools, err := exec.ListTools(context.Background(), f.profileID, f.userID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(tools) != 1 || tools[0].Name != "stripe-prod_alpha" || tools[0].Description != "[stripe-prod] Alpha" {
+	if len(tools) != 1 || tools[0].Name != "stripe-prod_alpha" || tools[0].Description != "[stripe-prod] Alpha [gateway risk: read; write/destructive calls require human approval]" {
 		t.Fatalf("tool defs: %#v", tools)
 	}
 	if len(tools[0].Parameters) == 0 || !strings.Contains(string(tools[0].Parameters), `"type":"object"`) {

@@ -1,0 +1,51 @@
+{
+  "id": "extra-link-scoped-to-agent",
+  "title": "A chat link is honoured only for the Agent that redeemed it",
+  "section": "7.7.2",
+  "role": "application",
+  "requires": [
+    "probe_agent_key",
+    "tool_metric",
+    "link_external",
+    "portal:shift.lead"
+  ],
+  "steps": [
+    {
+      "name": "another Agent uses shift.lead's chat identity",
+      "as": "none",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/tools/{{tool_metric}}",
+        "headers": {
+          "Authorization": "Bearer {{probe_agent_key}}",
+          "Act-For": "{{link_external}}"
+        },
+        "body": {}
+      },
+      "expect": {
+        "status": 403,
+        "content_type": "application/problem+json",
+        "json": {
+          "type": "urn:agentapp:problem:no-grant"
+        }
+      }
+    },
+    {
+      "name": "the same Agent still works for shift.lead by email",
+      "as": "none",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/tools/{{tool_metric}}",
+        "headers": {
+          "Authorization": "Bearer {{probe_agent_key}}",
+          "Act-For": "{{shift_lead_email}}"
+        },
+        "body": {}
+      },
+      "expect": {
+        "status": 200
+      }
+    }
+  ],
+  "notes": "The probe agent holds a read Grant from shift.lead, so only the link's owner-Agent scoping can explain the 403."
+}

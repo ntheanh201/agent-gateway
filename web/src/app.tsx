@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
+import { createBrowserRouter, Outlet } from "react-router-dom";
 import { useAuth } from "@/contexts/auth";
 import { FullPageSpinner } from "@/components/ui/spinner";
 import { RouteErrorPage } from "@/components/layout/route-error";
@@ -40,6 +40,23 @@ import ActivityAuditLogDetailPage from "@/pages/activity/audit-log-detail";
 import OAuthClientsListPage from "@/pages/oauth-clients/list";
 import OAuthClientsNewPage from "@/pages/oauth-clients/new";
 import OAuthClientsEditPage from "@/pages/oauth-clients/edit";
+import ApprovalsPage from "@/pages/approvals/manage";
+import ApprovalDetailPage from "@/pages/approvals/detail";
+import { DiscoverPage } from "@/pages/discover/discover";
+import { GatewayOverviewPage } from "@/pages/gateway/overview";
+import GatewayMapPage from "@/pages/gateway/map";
+import TraceListPage from "@/pages/gateway/traces";
+import TraceDetailPage from "@/pages/gateway/trace-detail";
+import AigwConnectionsPage from "@/pages/gateway/connections";
+import PoliciesPage from "@/pages/gateway/policies";
+import GuardrailsPage from "@/pages/gateway/guardrails";
+import ToolChangesPage from "@/pages/gateway/tool-changes";
+import OpenApiServersPage from "@/pages/gateway/openapi-servers";
+import AgentsPage from "@/pages/agents/agents";
+import AgentNewPage from "@/pages/agents/new";
+import AgentDetailPage from "@/pages/agents/detail";
+import GrantsPage from "@/pages/grants/grants";
+import { HomeRedirect, RememberReturnPath } from "@/components/gateway/return-path";
 
 function RootLayout() {
   const { loading } = useAuth();
@@ -59,13 +76,18 @@ const gated = (element: React.ReactNode) => (
 
 const open = (element: React.ReactNode) => <AppShell>{element}</AppShell>;
 
+/** Like `gated`, but the path survives the SSO round trip (approval URLs sent by agents). */
+const returnable = (element: React.ReactNode) => (
+  <RememberReturnPath>{gated(element)}</RememberReturnPath>
+);
+
 export const router = createBrowserRouter([
   {
     path: "/",
     element: <RootLayout />,
     errorElement: <RouteErrorPage />,
     children: [
-      { index: true, element: <Navigate to="/profiles/manage" replace /> },
+      { index: true, element: <HomeRedirect fallback="/profiles/manage" /> },
       { path: "login", element: <LoginPage /> },
       {
         path: "oauth/authorize",
@@ -75,6 +97,22 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+      { path: "gateway", element: gated(<GatewayOverviewPage />) },
+      { path: "gateway/map", element: gated(<GatewayMapPage />) },
+      { path: "gateway/traces", element: gated(<TraceListPage />) },
+      { path: "gateway/traces/:traceId", element: gated(<TraceDetailPage />) },
+      { path: "gateway/connections", element: gated(<AigwConnectionsPage />) },
+      { path: "gateway/policies", element: gated(<PoliciesPage />) },
+      { path: "gateway/guardrails", element: gated(<GuardrailsPage />) },
+      { path: "gateway/tool-changes", element: gated(<ToolChangesPage />) },
+      { path: "gateway/openapi-servers", element: gated(<OpenApiServersPage />) },
+      { path: "approvals", element: returnable(<ApprovalsPage />) },
+      { path: "approvals/:proposalId", element: returnable(<ApprovalDetailPage />) },
+      { path: "discover", element: gated(<DiscoverPage />) },
+      { path: "agents", element: gated(<AgentsPage />) },
+      { path: "agents/new", element: gated(<AgentNewPage />) },
+      { path: "agents/:agentId", element: gated(<AgentDetailPage />) },
+      { path: "grants", element: gated(<GrantsPage />) },
       { path: "profiles/create", element: gated(<ProfilesCreatePage />) },
       { path: "profiles/manage", element: gated(<ProfilesManagePage />) },
       { path: "profiles/templates", element: gated(<ProfilesTemplatesPage />) },

@@ -250,7 +250,8 @@ func (m *Manager) Middleware(next http.Handler) http.Handler {
 
 		// Streaming endpoints are passed through untouched: they never mutate
 		// the session and must not be buffered.
-		if strings.Contains(r.Header.Get("Accept"), "text/event-stream") || strings.HasPrefix(r.URL.Path, "/api/mcp") {
+		if strings.Contains(r.Header.Get("Accept"), "text/event-stream") || strings.HasPrefix(r.URL.Path, "/api/mcp") ||
+			strings.HasPrefix(r.URL.Path, "/a2a/") { // agent keys only; may answer with SSE
 			next.ServeHTTP(w, r)
 			return
 		}

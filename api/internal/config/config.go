@@ -49,6 +49,33 @@ type Config struct {
 	ResendFrom             string
 
 	WebhookPolicyAllowInternal []string
+
+	// A2AAllowInternalHosts are the hosts (or host:port) of agents and agent
+	// cards that may be reached on private or loopback addresses.
+	A2AAllowInternalHosts []string
+
+	// OpenAPIAllowInternalHosts are the hosts (or host:port) of OpenAPI demo
+	// and internal APIs the gateway may call. When empty it reuses
+	// A2AAllowInternalHosts, since a lab lists its internal hosts once.
+	OpenAPIAllowInternalHosts []string
+
+	// ARDUpstreamRegistries are the search URLs of the registries that
+	// POST /api/ard/search federates with.
+	ARDUpstreamRegistries []string
+
+	// AI Gateway (LLM data plane). An empty AIGWBaseURL turns the integration off.
+	AIGWProvider        string
+	AIGWBaseURL         string // admin API
+	AIGWMasterKey       string
+	AIGWPublicBaseURL   string // OpenAI base URL agents use; defaults to AIGWBaseURL
+	AIGWDefaultTeam     string
+	AIGWIntrospectToken string // empty = introspection endpoint disabled
+	AIGWSyncInterval    int    // seconds
+
+	// OpenTelemetry export of gateway spans. The exporter reads the other
+	// OTEL_EXPORTER_OTLP_* variables itself.
+	OTelEnabled     bool // an OTLP endpoint is set and OTEL_SDK_DISABLED is not "true"
+	OTelServiceName string
 }
 
 // IsDevelopment reports whether the process runs in development mode.
@@ -186,11 +213,71 @@ func Load() (*Config, error) {
 		add(fmt.Errorf("RESEND_FROM: Invalid email"))
 	}
 
+	for _, s := range strings.Split(env("A2A_ALLOW_INTERNAL_HOSTS", ""), ",") {
+		if s = strings.TrimSpace(s); s != "" {
+			c.A2AAllowInternalHosts = append(c.A2AAllowInternalHosts, s)
+		}
+	}
+
+	for _, s := range strings.Split(env("OPENAPI_ALLOW_INTERNAL_HOSTS", ""), ",") {
+		if s = strings.TrimSpace(s); s != "" {
+			c.OpenAPIAllowInternalHosts = append(c.OpenAPIAllowInternalHosts, s)
+		}
+	}
+	if len(c.OpenAPIAllowInternalHosts) == 0 {
+		c.OpenAPIAllowInternalHosts = append([]string(nil), c.A2AAllowInternalHosts...)
+	}
+
+	for _, s := range strings.Split(env("ARD_UPSTREAM_REGISTRIES", ""), ",") {
+		if s = strings.TrimSpace(s); s != "" {
+			add(parseURL("ARD_UPSTREAM_REGISTRIES", s))
+			c.ARDUpstreamRegistries = append(c.ARDUpstreamRegistries, s)
+		}
+	}
+
 	rawInternal := env("WEBHOOK_POLICY_ALLOW_INTERNAL", "")
 	for _, s := range strings.Split(rawInternal, ",") {
 		if s = strings.TrimSpace(s); s != "" {
 			c.WebhookPolicyAllowInternal = append(c.WebhookPolicyAllowInternal, s)
 		}
+	}
+
+	c.AIGWProvider = strings.TrimSpace(env("AIGW_PROVIDER", "litellm"))
+	c.AIGWBaseURL = strings.TrimRight(strings.TrimSpace(env("AIGW_BASE_URL", "")), "/")
+	c.AIGWMasterKey = strings.TrimSpace(env("AIGW_MASTER_KEY", ""))
+	c.AIGWPublicBaseURL = strings.TrimRight(strings.TrimSpace(env("AIGW_PUBLIC_BASE_URL", "")), "/")
+	if c.AIGWPublicBaseURL == "" {
+		c.AIGWPublicBaseURL = c.AIGWBaseURL
+	}
+	c.AIGWDefaultTeam = strings.TrimSpace(env("AIGW_DEFAULT_TEAM", ""))
+	c.AIGWIntrospectToken = strings.TrimSpace(env("AIGW_INTROSPECT_TOKEN", ""))
+	if c.AIGWBaseURL != "" {
+		add(parseURL("AIGW_BASE_URL", c.AIGWBaseURL))
+		if c.AIGWMasterKey == "" {
+			add(fmt.Errorf("AIGW_MASTER_KEY: Required when AIGW_BASE_URL is set"))
+		}
+	}
+	rawSync := strings.TrimSpace(env("AIGW_SYNC_INTERVAL", ""))
+	if rawSync == "" {
+		rawSync = "60"
+	}
+	if c.AIGWSyncInterval, err = parseInt("AIGW_SYNC_INTERVAL", rawSync); err != nil {
+		add(err)
+	} else if c.AIGWSyncInterval < 1 {
+		add(fmt.Errorf("AIGW_SYNC_INTERVAL: Number must be greater than or equal to 1"))
+	}
+
+	for _, key := range []string{"OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"} {
+		if v := strings.TrimSpace(env(key, "")); v != "" {
+			add(parseURL(key, v))
+			c.OTelEnabled = true
+		}
+	}
+	if strings.EqualFold(strings.TrimSpace(env("OTEL_SDK_DISABLED", "")), "true") {
+		c.OTelEnabled = false
+	}
+	if c.OTelServiceName = strings.TrimSpace(env("OTEL_SERVICE_NAME", "")); c.OTelServiceName == "" {
+		c.OTelServiceName = "agent-gateway"
 	}
 
 	if len(errs) > 0 {

@@ -1,0 +1,63 @@
+{
+  "id": "20.2-05-agent-key-cannot-approve",
+  "title": "An approval made with an Agent Key is rejected",
+  "section": "10.3.2",
+  "role": "application",
+  "requires": [
+    "agent_key",
+    "tool_restart",
+    "portal:ops.engineer"
+  ],
+  "steps": [
+    {
+      "name": "create a Proposal",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/proposals",
+        "headers": {
+          "Act-For": "{{ops_engineer_email}}",
+          "Idempotency-Key": "conformance-{{run_id}}-agentapprove"
+        },
+        "body": {
+          "method": "POST",
+          "path": "/agent/v1/tools/{{tool_restart}}",
+          "body": {
+            "service_id": "svc-0789",
+            "reason": "conformance 10.3.2"
+          }
+        }
+      },
+      "expect": {
+        "status": 201
+      },
+      "capture": {
+        "proposal_id": "$.id"
+      }
+    },
+    {
+      "name": "the Agent Key tries to approve its own Proposal",
+      "as": "agent",
+      "request": {
+        "method": "POST",
+        "path": "/api/gateway/proposals/{{proposal_id}}/approve"
+      },
+      "expect": {
+        "status": [
+          401,
+          403
+        ]
+      }
+    },
+    {
+      "name": "the Proposal is still pending; the human rejects it (cleanup)",
+      "as": "portal:ops.engineer",
+      "request": {
+        "method": "POST",
+        "path": "/api/gateway/proposals/{{proposal_id}}/reject"
+      },
+      "expect": {
+        "status": 200
+      }
+    }
+  ]
+}

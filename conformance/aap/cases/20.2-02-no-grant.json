@@ -1,0 +1,35 @@
+{
+  "id": "20.2-02-no-grant",
+  "title": "A request without a Grant returns 403 no-grant with portal_url",
+  "section": "8.4",
+  "role": "application",
+  "requires": [
+    "agent_key",
+    "tool_metric",
+    "portal:admin"
+  ],
+  "steps": [
+    {
+      "name": "read tool called for a user who never granted this Agent",
+      "request": {
+        "method": "POST",
+        "path": "/agent/v1/tools/{{tool_metric}}",
+        "headers": {
+          "Act-For": "{{admin_email}}"
+        },
+        "body": {}
+      },
+      "expect": {
+        "status": 403,
+        "content_type": "application/problem+json",
+        "json": {
+          "type": "urn:agentapp:problem:no-grant",
+          "portal_url": "*"
+        },
+        "body_contains": [
+          "portal_url"
+        ]
+      }
+    }
+  ]
+}
