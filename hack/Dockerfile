@@ -11,7 +11,7 @@ COPY web/ ./
 RUN pnpm run build
 
 # API build
-FROM golang:1.26-bookworm AS api
+FROM golang:1.27-bookworm AS api
 WORKDIR /src/api
 COPY api/go.mod api/go.sum ./
 RUN go mod download
