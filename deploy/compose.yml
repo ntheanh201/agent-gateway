@@ -1,0 +1,62 @@
+# Agent Gateway on a single Docker host, for a team to share.
+# Run ./init.sh once to write .env, dex.yaml and garage.toml, then: docker compose up -d
+# The console and Dex listen on BIND_ADDR; Postgres, Garage and the OTLP port stay on 127.0.0.1.
+name: agent-gateway
+services:
+  postgres:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./init.sh}
+      POSTGRES_DB: agent_gateway
+    ports: ["127.0.0.1:${POSTGRES_PORT:-8835}:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 3s, retries: 20}
+    restart: unless-stopped
+  garage:
+    image: dxflrs/garage:v2.6.0
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: ${AWS_ACCESS_KEY_ID}
+      GARAGE_DEFAULT_SECRET_KEY: ${AWS_SECRET_ACCESS_KEY}
+      GARAGE_DEFAULT_BUCKET: ${S3_BUCKET_NAME}
+    ports: ["127.0.0.1:${GARAGE_PORT:-8836}:3900"]
+    volumes: [./garage.toml:/etc/garage.toml:ro, garage:/var/lib/garage]
+    restart: unless-stopped
+  dex:
+    image: ghcr.io/dexidp/dex:v2.46.1
+    user: "0"   # dex.yaml is mode 600 (it holds password hashes and the client secret)
+    network_mode: host
+    command: ["dex", "serve", "/etc/dex/config.yaml"]
+    volumes: [./dex.yaml:/etc/dex/config.yaml:ro]
+    restart: unless-stopped
+  jaeger:
+    image: jaegertracing/jaeger:2.14.0
+    environment: {JAEGER_LISTEN_HOST: 0.0.0.0}
+    ports:
+      - "${BIND_ADDR}:${JAEGER_UI_PORT:-8832}:16686"
+      - "127.0.0.1:${OTLP_PORT:-8833}:4318"
+    restart: unless-stopped
+  app:
+    image: ${APP_IMAGE:-agent-gateway:latest}
+    network_mode: host
+    env_file: .env
+    environment:
+      HOST: ${BIND_ADDR}
+      PORT: ${APP_PORT:-8820}
+      NODE_ENV: production
+      STATIC_DIR: /app/static
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@127.0.0.1:${POSTGRES_PORT:-8835}/agent_gateway
+      AWS_ENDPOINT_URL_S3: http://127.0.0.1:${GARAGE_PORT:-8836}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://127.0.0.1:${OTLP_PORT:-8833}
+    depends_on:
+      postgres: {condition: service_healthy}
+      garage: {condition: service_started}
+      dex: {condition: service_started}
+    restart: unless-stopped
+volumes: {pgdata: {}, garage: {}}
+# A fixed subnet: hosts with many Docker networks run out of the default address pools.
+networks:
+  default:
+    ipam:
+      config: [{subnet: "${NETWORK_SUBNET:-172.31.250.0/24}"}]

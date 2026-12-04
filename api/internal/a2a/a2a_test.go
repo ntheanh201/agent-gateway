@@ -118,6 +118,13 @@ func TestFetchCardGuards(t *testing.T) {
 	if _, _, err := FetchCard(ctx, only, other.URL+"/ok"); !errors.Is(err, ErrBlockedAddress) {
 		t.Fatalf("unlisted port: %v", err)
 	}
+	// A CIDR entry admits any host whose address is inside it; another range does not.
+	if _, c, err := FetchCard(ctx, NewTransport(func() []string { return []string{"127.0.0.0/8"} }), srv.URL+"/ok"); err != nil || c.Name != "planner" {
+		t.Fatalf("CIDR entry: %v", err)
+	}
+	if _, _, err := FetchCard(ctx, NewTransport(func() []string { return []string{"10.0.0.0/8"} }), srv.URL+"/ok"); !errors.Is(err, ErrBlockedAddress) {
+		t.Fatalf("other CIDR must be refused: %v", err)
+	}
 	allowed := NewTransport(func() []string { return []string{"127.0.0.1"} })
 	for _, path := range []string{"/ok", "/same"} {
 		if _, c, err := FetchCard(ctx, allowed, srv.URL+path); err != nil || c.Name != "planner" {

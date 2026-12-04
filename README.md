@@ -137,6 +137,8 @@ make test-web         # Vitest component tests
 
 - [`docs/spec/`](docs/spec) — API and UI specifications
 - [`docs/TESTING.md`](docs/TESTING.md) — test setup and integration tests
+- [`docs/agent-integration.md`](docs/agent-integration.md) — integrating your agent with Agent Gateway (MCP tools, A2A, LLM, traces)
+- [`deploy/`](deploy) — running Agent Gateway for a team on one Docker host
 
 ## License
 

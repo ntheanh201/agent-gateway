@@ -58,8 +58,10 @@ func ValidateURL(raw string) error {
 }
 
 // NewTransport dials only public addresses, unless the host as written in the
-// URL (host or host:port) is listed by allow. The address that was checked is
-// the one dialled, so a second DNS answer cannot change it. No proxy is used.
+// URL (host or host:port) is listed by allow, or the resolved address falls in
+// a CIDR prefix listed by allow (for example 10.0.0.0/8). The address that was
+// checked is the one dialled, so a second DNS answer cannot change it. No proxy
+// is used.
 func NewTransport(allow func() []string) *http.Transport {
 	dialer := &net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}
 	return &http.Transport{
@@ -72,9 +74,16 @@ func NewTransport(allow func() []string) *http.Transport {
 			if err != nil {
 				return nil, err
 			}
-			listed := slices.ContainsFunc(allow(), func(entry string) bool {
+			entries := allow()
+			listed := slices.ContainsFunc(entries, func(entry string) bool {
 				return strings.EqualFold(entry, host) || strings.EqualFold(entry, address)
 			})
+			var prefixes []netip.Prefix
+			for _, entry := range entries {
+				if p, err := netip.ParsePrefix(entry); err == nil {
+					prefixes = append(prefixes, p.Masked())
+				}
+			}
 			ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
 			if err != nil {
 				return nil, fmt.Errorf("cannot resolve %s", host)
@@ -82,7 +91,8 @@ func NewTransport(allow func() []string) *http.Transport {
 			last := fmt.Errorf("cannot resolve %s", host)
 			for _, ip := range ips {
 				ip = ip.Unmap()
-				if ip.IsUnspecified() || ip.IsMulticast() || (!listed && !public(ip)) {
+				inPrefix := slices.ContainsFunc(prefixes, func(p netip.Prefix) bool { return p.Contains(ip) })
+				if ip.IsUnspecified() || ip.IsMulticast() || (!listed && !inPrefix && !public(ip)) {
 					last = fmt.Errorf("%s: %w", host, ErrBlockedAddress)
 					continue
 				}
