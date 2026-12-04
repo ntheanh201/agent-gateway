@@ -9,7 +9,7 @@
     "build": "vp build",
     "preview": "vp preview",
     "test": "vp test",
-    "check": "vp check"
+    "check": "vp check src"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.2.1",

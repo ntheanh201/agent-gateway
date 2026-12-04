@@ -307,10 +307,7 @@ function SidebarLink({
         )}
       >
         <group.icon
-          className={cn(
-            "size-4",
-            active ? "text-sidebar-accent-foreground" : group.iconClassName,
-          )}
+          className={cn("size-4", active ? "text-sidebar-accent-foreground" : group.iconClassName)}
         />
       </NavLink>
     );
@@ -322,9 +319,7 @@ function SidebarLink({
       aria-current={active ? "page" : undefined}
       className={cn(
         "text-sidebar-foreground flex items-center gap-2 rounded-md px-2 py-2 transition-colors",
-        active
-          ? "bg-sidebar-accent text-sidebar-accent-foreground"
-          : "hover:bg-sidebar-accent/10",
+        active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/10",
       )}
     >
       <group.icon

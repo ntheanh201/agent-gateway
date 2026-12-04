@@ -70,9 +70,9 @@ jobs:
         working-directory: web
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck
+      - name: Lint and typecheck
         working-directory: web
-        run: pnpm exec tsc --noEmit
+        run: pnpm check
 
       - name: Test
         working-directory: web
