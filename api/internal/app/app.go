@@ -89,7 +89,7 @@ func New(ctx context.Context, cfg *config.Config, db *database.DB, log *slog.Log
 
 	a.Audit = audit.New(db)
 	a.RBAC = rbac.New(db, log)
-	a.Session = session.New(db, cfg.SessionSecret, cfg.IsProduction(), time.Duration(cfg.SessionMaxAge())*time.Millisecond, log)
+	a.Session = session.New(db, cfg.SessionSecret, cfg.SecureCookies(), time.Duration(cfg.SessionMaxAge())*time.Millisecond, log)
 
 	redirectURL := cfg.CORSOrigin + "/api/auth/callback"
 	a.OIDC = oidc.New(cfg.OIDCIssuerURL, cfg.OIDCClientID, cfg.OIDCClientSecret, redirectURL, cfg.IsDevelopment())

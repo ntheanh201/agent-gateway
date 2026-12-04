@@ -86,6 +86,17 @@ func (c *Config) IsProduction() bool { return c.NodeEnv == "production" }
 
 func (c *Config) IsTest() bool { return c.NodeEnv == "test" }
 
+// SecureCookies reports whether session cookies carry the Secure attribute.
+// SESSION_COOKIE_SECURE (true/false) decides when set; otherwise cookies are
+// Secure when the console is served over https (CORS_ORIGIN). A Secure cookie
+// on a plain-http console is dropped by the browser and sign-in fails.
+func (c *Config) SecureCookies() bool {
+	if v, err := strconv.ParseBool(strings.TrimSpace(os.Getenv("SESSION_COOKIE_SECURE"))); err == nil {
+		return v
+	}
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(c.CORSOrigin)), "https://")
+}
+
 func env(key, def string) string {
 	if v, ok := os.LookupEnv(key); ok {
 		return v

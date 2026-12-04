@@ -65,4 +65,5 @@ docker compose exec postgres pg_dump -U postgres agent_gateway | gzip > backup-$
 `.env`, `dex.yaml` and `garage.toml` hold secrets: keep them mode 600 and out of version control (they are in
 `.gitignore`). Put a TLS-terminating reverse proxy in front of the console and Dex before exposing them beyond
 a trusted network, and then use `https://` in `PUBLIC_HOST`-derived URLs (`CORS_ORIGIN`, `OIDC_ISSUER_URL`, the
-Dex issuer and redirect URI).
+Dex issuer and redirect URI). Session cookies become `Secure` once `CORS_ORIGIN` is `https://`; force it
+either way with `SESSION_COOKIE_SECURE=true|false`.
