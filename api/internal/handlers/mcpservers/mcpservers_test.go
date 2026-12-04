@@ -358,3 +358,36 @@ func TestUpdateCreatesReviewAndLocks(t *testing.T) {
 		t.Fatalf("lock: %d %s", resp.StatusCode, body)
 	}
 }
+
+func TestCreateStatusNeedsRegistryManager(t *testing.T) {
+	e := newRegistryEnv(t)
+	plain := uuid(t)
+	e.SeedUser(plain, "member-"+plain+"@example.com", "member_"+strings.ReplaceAll(plain[:8], "-", ""), "Member")
+	key := "mcpr_" + security.RandomToken(16)
+	if _, err := e.DB.Exec(context.Background(),
+		`INSERT INTO api_keys (user_id, name, key_hash) VALUES ($1, $2, $3)`, plain, "member", security.SHA256Hex(key)); err != nil {
+		t.Fatalf("seed api key: %v", err)
+	}
+	admin := e.Key
+	fields := func(name, status string) map[string]string {
+		f := map[string]string{"name": name, "endpoint": "https://x.example/mcp", "transport": "http", "auth_type": "none"}
+		if status != "" {
+			f["status"] = status
+		}
+		return f
+	}
+	e.Key = key
+	if resp, body := e.doMultipart(t, http.MethodPost, "/api/mcp/servers", fields("self-published", "published"), "", nil); resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("member set status published: %d %s", resp.StatusCode, body)
+	}
+	for _, status := range []string{"", "pending"} {
+		resp, body := e.doMultipart(t, http.MethodPost, "/api/mcp/servers", fields("member-"+status+"x", status), "", nil)
+		if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), `"pending"`) {
+			t.Fatalf("member create (status %q): %d %s", status, resp.StatusCode, body)
+		}
+	}
+	e.Key = admin
+	if resp, body := e.doMultipart(t, http.MethodPost, "/api/mcp/servers", fields("admin-published", "published"), "", nil); resp.StatusCode != http.StatusOK {
+		t.Fatalf("manager set status published: %d %s", resp.StatusCode, body)
+	}
+}

@@ -369,8 +369,15 @@ func (h *Handler) createServer(w http.ResponseWriter, r *http.Request) {
 		logoKey = &key
 	}
 
+	// Only registry managers may skip review: others can register a server as pending or draft, never published.
 	initialStatus := "pending"
-	if s := stringField(form.fields, "status"); s != "" {
+	if s := stringField(form.fields, "status"); s != "" && s != "pending" && s != "draft" {
+		if h.RBAC == nil || !h.RBAC.HasCapability(r.Context(), user.ID, rbac.ManageRegistry) {
+			httpx.JSON(w, http.StatusForbidden, map[string]any{"error": "Only registry managers can set the status of a new server"})
+			return
+		}
+		initialStatus = s
+	} else if s != "" {
 		initialStatus = s
 	}
 
