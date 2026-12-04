@@ -9,6 +9,8 @@
 
 [English](README.md) · [Tiếng Việt](README.vi.md)
 
+[![CI](https://github.com/tuananh/mcp-relay/actions/workflows/ci.yml/badge.svg)](https://github.com/tuananh/mcp-relay/actions/workflows/ci.yml)
+
 MCP Relay is a self-hosted platform for managing MCP (Model Context Protocol) servers, profiles, API keys, OAuth clients and AI tasks. This repository contains:
 
 | Directory | Description |

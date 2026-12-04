@@ -9,6 +9,8 @@
 
 [English](README.md) · [Tiếng Việt](README.vi.md)
 
+[![CI](https://github.com/tuananh/mcp-relay/actions/workflows/ci.yml/badge.svg)](https://github.com/tuananh/mcp-relay/actions/workflows/ci.yml)
+
 MCP Relay là nền tảng self-hosted để quản lý MCP server, profile, API key, OAuth client và AI task. Repo bao gồm:
 
 | Thư mục | Mô tả |
