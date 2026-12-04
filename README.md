@@ -19,6 +19,12 @@ MCP Relay is a self-hosted platform for managing MCP (Model Context Protocol) se
 | [`web/`](web) | React web console built with the [Vite+](https://viteplus.dev) toolchain, React 19, Tailwind v4 and Radix UI; typography uses [Recursive](https://fonts.google.com/specimen/Recursive) from Google Fonts |
 | [`docs/spec/`](docs/spec) | API and UI specifications |
 
+## Architecture
+
+![MCP Relay architecture](docs/screenshots/architecture.png)
+
+MCP Relay sits between AI clients, identity providers and MCP servers. LLM clients connect through a governed profile endpoint, users sign in through OIDC, and every tool call is authorized, proxied and audited.
+
 ## Screenshots
 
 | Login | Profiles |

@@ -19,6 +19,12 @@ MCP Relay là nền tảng self-hosted để quản lý MCP server, profile, API
 | [`web/`](web) | Web console React, xây dựng với [Vite+](https://viteplus.dev), React 19, Tailwind v4 và Radix UI; font chữ dùng [Recursive](https://fonts.google.com/specimen/Recursive) từ Google Fonts |
 | [`docs/spec/`](docs/spec) | Đặc tả API và UI |
 
+## Kiến trúc
+
+![Kiến trúc MCP Relay](docs/screenshots/architecture.png)
+
+MCP Relay nằm giữa AI client, identity provider và MCP server. LLM client kết nối qua endpoint profile được kiểm soát, người dùng đăng nhập qua OIDC, và mọi tool call đều được phân quyền, proxy và audit.
+
 ## Ảnh chụp màn hình
 
 | Login | Profile |
