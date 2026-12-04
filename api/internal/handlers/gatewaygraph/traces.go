@@ -140,8 +140,9 @@ func spansSQL(where func(alias, timeColumn string) string) string {
 
 // agentSpansSQL selects, in the shape of spansSQL, the spans agents wrote about
 // the traces $3. Only the agent's owner (or $1, everyone) sees them. They are
-// merged into traces the gateway knows and never make a trace appear in the
-// list on their own.
+// merged into the gateway's own spans of the same trace; a trace made only of
+// them (an agent that reports traces before routing calls through the
+// gateway) is listed too, for the same viewers.
 const agentSpansSQL = `
 	SELECT s.trace_id, s.span_id, COALESCE(s.parent_span_id, '') AS parent_span_id, 'agent' AS kind, s.name,
 	       s.agent_id::text AS caller_agent, a.name AS caller, '' AS target_agent, '' AS target,
@@ -281,9 +282,14 @@ func (h *Handler) traces(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	type candidate struct{ TraceID string }
-	found, err := query[candidate](r.Context(), h, `SELECT trace_id FROM (`+
-		spansSQL(func(_, column string) string { return column + ` >= $3` })+
-		`) s GROUP BY trace_id
+	found, err := query[candidate](r.Context(), h, `SELECT trace_id FROM (
+		  SELECT trace_id, started, caller_agent, target_agent FROM (`+
+		spansSQL(func(_, column string) string { return column + ` >= $3` })+`) g
+		  UNION ALL
+		  SELECT s.trace_id, s.started_at, s.agent_id::text, ''
+		    FROM agent_spans s JOIN agents a ON a.id = s.agent_id
+		   WHERE ($1 OR a.owner_id = $2) AND s.started_at >= $3
+		) s GROUP BY trace_id
 		   HAVING $4 = '' OR bool_or(caller_agent = $4 OR target_agent = $4)
 		   ORDER BY min(started) DESC, trace_id LIMIT $5`, v.all, v.userID, since, agentID, limit)
 	if err != nil {

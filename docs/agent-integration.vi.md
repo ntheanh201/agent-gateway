@@ -236,7 +236,8 @@ nhận thay đổi.
    Nhận cả body JSON lẫn protobuf, có nén gzip cũng được. Dùng quy ước GenAI của OpenTelemetry khi phù hợp
    (`gen_ai.operation.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.agent.name`). Span hiện
    trong màn trace của console cạnh span của gateway, và được chuyển tiếp tới hệ thống tracing của người vận hành
-   dưới tên agent của bạn.
+   dưới tên agent của bạn. Trace chỉ gồm span của bạn, khi chưa có lời gọi nào đi qua gateway, cũng hiện trong
+   danh sách; owner và admin thấy được.
 
 ## Các lỗi có thể gặp ở `/agent/v1`
 

@@ -239,7 +239,8 @@ admin accepts the change.
    JSON and protobuf bodies are accepted, gzip too. Use the OpenTelemetry GenAI conventions where they fit
    (`gen_ai.operation.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.agent.name`). The spans
    appear in the console's trace view next to the gateway's own, and are forwarded to the operator's tracing
-   backend under your agent's name.
+   backend under your agent's name. A trace made only of your spans, before any call goes through the gateway,
+   is listed too; you (the owner) and the admins see it.
 
 ## Errors you may see from `/agent/v1`
 

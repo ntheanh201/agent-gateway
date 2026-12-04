@@ -233,6 +233,38 @@ func TestIngestAndMerge(t *testing.T) {
 	}
 }
 
+// An agent that only reports its own spans (no call through the gateway yet)
+// still gets its traces listed, for its owner and the admins only.
+func TestAgentOnlyTraceListed(t *testing.T) {
+	f := setup(t)
+	const root, child = "dddddddddddddddd", "eeeeeeeeeeeeeeee"
+	f.post(f.key, "application/json", jsonSpans(jsonSpan(traceID, root, "", "assign task"),
+		jsonSpan(traceID, child, root, "POST /issues")), 200)
+
+	for _, user := range []string{ownerID, adminID} {
+		list := f.console(user, "GET", "/api/gateway/traces", nil, 200)["traces"].([]any)
+		if len(list) != 1 {
+			b, _ := json.Marshal(list)
+			t.Fatal(user, string(b))
+		}
+		got := list[0].(obj)
+		r := got["root"].(obj)
+		if got["trace_id"] != traceID || got["spans"] != 2.0 || r["kind"] != "agent" || r["name"] != "assign task" ||
+			len(got["agents"].([]any)) != 1 || got["agents"].([]any)[0] != "reporter" {
+			b, _ := json.Marshal(got)
+			t.Fatal(string(b))
+		}
+	}
+	if list := f.console(otherID, "GET", "/api/gateway/traces", nil, 200)["traces"].([]any); len(list) != 0 {
+		t.Fatal("other user sees", list)
+	}
+	byAgent := f.console(ownerID, "GET", "/api/gateway/traces?agent=reporter", nil, 200)["traces"].([]any)
+	other := f.console(ownerID, "GET", "/api/gateway/traces?agent=nobody", nil, 200)["traces"].([]any)
+	if len(byAgent) != 1 || len(other) != 0 {
+		t.Fatal(len(byAgent), len(other))
+	}
+}
+
 // A proposal, its approval and its execution are exported as one tree.
 func TestGateSpans(t *testing.T) {
 	f := setup(t)
