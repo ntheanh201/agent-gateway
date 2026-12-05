@@ -88,11 +88,7 @@ export function AgentForm({
   }));
   const [profiles, setProfiles] = useState<Profile[] | null>(null);
   const [profilesError, setProfilesError] = useState("");
-  const {
-    connections,
-    connectionModels,
-    modelsLoading,
-  } = useAigwConnections();
+  const { connections, connectionModels, modelsLoading } = useAigwConnections();
   const [llm, setLlm] = useState<LlmSettings>(() =>
     settingsFromAgent({
       enabled: false,
@@ -211,7 +207,12 @@ export function AgentForm({
               // Only send a token when one was typed: the field is write-only
               // and the server clears stored tokens when a new endpoint host appears.
               ...(external.upstreamToken.trim()
-                ? { upstream_auth: { type: "bearer" as const, token: external.upstreamToken.trim() } }
+                ? {
+                    upstream_auth: {
+                      type: "bearer" as const,
+                      token: external.upstreamToken.trim(),
+                    },
+                  }
                 : {}),
             }
           : { ...base, profile_id: profileId, kind: "hosted" },
@@ -229,165 +230,167 @@ export function AgentForm({
 
       {external.kind === "hosted" ? (
         <>
-      <Card>
-        <CardHeader>
-          <CardTitle>Identity</CardTitle>
-          <CardDescription>What this agent is and why it exists.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="agent-name">Name</Label>
-            <Input id="agent-name" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="agent-purpose">Purpose</Label>
-            <Input
-              id="agent-purpose"
-              placeholder="Triage service incidents during the night shift"
-              value={purpose}
-              onChange={(e) => setPurpose(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="agent-description">Description</Label>
-            <Textarea
-              id="agent-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="agent-profile">Profile</Label>
-            {agent ? (
-              <Input id="agent-profile" value={agent.profile?.name ?? "No profile"} disabled />
-            ) : (
-              <Select
-                id="agent-profile"
-                value={profileId}
-                onChange={(e) => {
-                  setProfileId(e.target.value);
-                  setSelected([]);
-                }}
-              >
-                <option value="">{profiles ? "Choose a profile" : "Loading profiles…"}</option>
-                {(profiles ?? []).map((profile) => (
-                  <option key={profile.id} value={profile.id}>
-                    {profile.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-            {profilesError ? <ErrorAlert message={profilesError} /> : null}
-            {profiles && profiles.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
-                You have no profile yet.{" "}
-                <Link to="/profiles/create" className="underline underline-offset-4">
-                  Create one first
-                </Link>
-                .
-              </p>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Permissions</CardTitle>
-          <CardDescription>The most this agent can ever do through the gateway.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <fieldset className="space-y-3">
-            <legend className="mb-2 text-sm font-medium">Maximum risk</legend>
-            {RISK_LEVELS.map((level) => (
-              <label key={level.value} className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="radio"
-                  name="max_risk"
-                  className="mt-1"
-                  aria-label={level.label}
-                  checked={maxRisk === level.value}
-                  onChange={() => setMaxRisk(level.value)}
+          <Card>
+            <CardHeader>
+              <CardTitle>Identity</CardTitle>
+              <CardDescription>What this agent is and why it exists.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="agent-name">Name</Label>
+                <Input id="agent-name" value={name} onChange={(e) => setName(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="agent-purpose">Purpose</Label>
+                <Input
+                  id="agent-purpose"
+                  placeholder="Triage service incidents during the night shift"
+                  value={purpose}
+                  onChange={(e) => setPurpose(e.target.value)}
                 />
-                <span>
-                  <span className="block text-sm font-medium">{level.label}</span>
-                  <span className="text-muted-foreground block text-sm">{level.help}</span>
-                </span>
-              </label>
-            ))}
-            {raisesRisk ? (
-              <p className="text-sm text-amber-700 dark:text-amber-300">
-                Raising the maximum risk sets the agent back to pending until an administrator
-                approves it again.
-              </p>
-            ) : null}
-          </fieldset>
-
-          <fieldset className="space-y-3">
-            <legend className="mb-2 text-sm font-medium">Allowed tools</legend>
-            <label className="flex items-center gap-3 text-sm">
-              <input
-                type="radio"
-                name="tool_mode"
-                checked={!restrict}
-                onChange={() => setRestrict(false)}
-              />
-              All tools of the profile, including ones added later
-            </label>
-            <label className="flex items-center gap-3 text-sm">
-              <input
-                type="radio"
-                name="tool_mode"
-                checked={restrict}
-                onChange={() => setRestrict(true)}
-              />
-              Only selected tools
-            </label>
-            {restrict ? (
-              <div className="thin-scrollbar max-h-72 space-y-2 overflow-auto rounded-md border p-3">
-                {!profileId ? (
-                  <p className="text-muted-foreground text-sm">Choose a profile first.</p>
-                ) : !loaded ? (
-                  <p className="text-muted-foreground text-sm">Loading tools…</p>
-                ) : toolState.error ? (
-                  <p className="text-destructive text-sm">
-                    Could not load the profile's tools: {toolState.error}
-                  </p>
-                ) : tools?.length === 0 ? (
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="agent-description">Description</Label>
+                <Textarea
+                  id="agent-description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="agent-profile">Profile</Label>
+                {agent ? (
+                  <Input id="agent-profile" value={agent.profile?.name ?? "No profile"} disabled />
+                ) : (
+                  <Select
+                    id="agent-profile"
+                    value={profileId}
+                    onChange={(e) => {
+                      setProfileId(e.target.value);
+                      setSelected([]);
+                    }}
+                  >
+                    <option value="">{profiles ? "Choose a profile" : "Loading profiles…"}</option>
+                    {(profiles ?? []).map((profile) => (
+                      <option key={profile.id} value={profile.id}>
+                        {profile.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+                {profilesError ? <ErrorAlert message={profilesError} /> : null}
+                {profiles && profiles.length === 0 ? (
                   <p className="text-muted-foreground text-sm">
-                    This profile has no enabled tools on an active server.
+                    You have no profile yet.{" "}
+                    <Link to="/profiles/create" className="underline underline-offset-4">
+                      Create one first
+                    </Link>
+                    .
                   </p>
                 ) : null}
-                {[
-                  ...(tools ?? []),
-                  ...(tools ? unavailable : selected).map((toolName): AgentTool => ({
-                    name: toolName,
-                    installation: "",
-                    description: tools ? "Not currently offered by the profile" : undefined,
-                  })),
-                ].map((tool) => (
-                  <label key={tool.name} className="flex cursor-pointer items-start gap-3">
-                    <Checkbox
-                      aria-label={tool.name}
-                      className="mt-0.5"
-                      checked={selected.includes(tool.name)}
-                      onCheckedChange={(checked) => toggle(tool.name, checked === true)}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Permissions</CardTitle>
+              <CardDescription>
+                The most this agent can ever do through the gateway.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <fieldset className="space-y-3">
+                <legend className="mb-2 text-sm font-medium">Maximum risk</legend>
+                {RISK_LEVELS.map((level) => (
+                  <label key={level.value} className="flex cursor-pointer items-start gap-3">
+                    <input
+                      type="radio"
+                      name="max_risk"
+                      className="mt-1"
+                      aria-label={level.label}
+                      checked={maxRisk === level.value}
+                      onChange={() => setMaxRisk(level.value)}
                     />
-                    <span className="min-w-0">
-                      <code className="block text-xs break-all">{tool.name}</code>
-                      {tool.description ? (
-                        <span className="text-muted-foreground line-clamp-2 block text-xs">
-                          {tool.description}
-                        </span>
-                      ) : null}
+                    <span>
+                      <span className="block text-sm font-medium">{level.label}</span>
+                      <span className="text-muted-foreground block text-sm">{level.help}</span>
                     </span>
                   </label>
                 ))}
-              </div>
-            ) : null}
-          </fieldset>
-        </CardContent>
-      </Card>
+                {raisesRisk ? (
+                  <p className="text-sm text-amber-700 dark:text-amber-300">
+                    Raising the maximum risk sets the agent back to pending until an administrator
+                    approves it again.
+                  </p>
+                ) : null}
+              </fieldset>
+
+              <fieldset className="space-y-3">
+                <legend className="mb-2 text-sm font-medium">Allowed tools</legend>
+                <label className="flex items-center gap-3 text-sm">
+                  <input
+                    type="radio"
+                    name="tool_mode"
+                    checked={!restrict}
+                    onChange={() => setRestrict(false)}
+                  />
+                  All tools of the profile, including ones added later
+                </label>
+                <label className="flex items-center gap-3 text-sm">
+                  <input
+                    type="radio"
+                    name="tool_mode"
+                    checked={restrict}
+                    onChange={() => setRestrict(true)}
+                  />
+                  Only selected tools
+                </label>
+                {restrict ? (
+                  <div className="thin-scrollbar max-h-72 space-y-2 overflow-auto rounded-md border p-3">
+                    {!profileId ? (
+                      <p className="text-muted-foreground text-sm">Choose a profile first.</p>
+                    ) : !loaded ? (
+                      <p className="text-muted-foreground text-sm">Loading tools…</p>
+                    ) : toolState.error ? (
+                      <p className="text-destructive text-sm">
+                        Could not load the profile's tools: {toolState.error}
+                      </p>
+                    ) : tools?.length === 0 ? (
+                      <p className="text-muted-foreground text-sm">
+                        This profile has no enabled tools on an active server.
+                      </p>
+                    ) : null}
+                    {[
+                      ...(tools ?? []),
+                      ...(tools ? unavailable : selected).map((toolName): AgentTool => ({
+                        name: toolName,
+                        installation: "",
+                        description: tools ? "Not currently offered by the profile" : undefined,
+                      })),
+                    ].map((tool) => (
+                      <label key={tool.name} className="flex cursor-pointer items-start gap-3">
+                        <Checkbox
+                          aria-label={tool.name}
+                          className="mt-0.5"
+                          checked={selected.includes(tool.name)}
+                          onCheckedChange={(checked) => toggle(tool.name, checked === true)}
+                        />
+                        <span className="min-w-0">
+                          <code className="block text-xs break-all">{tool.name}</code>
+                          {tool.description ? (
+                            <span className="text-muted-foreground line-clamp-2 block text-xs">
+                              {tool.description}
+                            </span>
+                          ) : null}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                ) : null}
+              </fieldset>
+            </CardContent>
+          </Card>
         </>
       ) : null}
 
@@ -440,8 +443,8 @@ export function AgentForm({
         <CardHeader>
           <CardTitle>LLM access</CardTitle>
           <CardDescription>
-            Give this agent its own key for the company AI Gateway, with a model allow-list,
-            budget and rate limits.
+            Give this agent its own key for the company AI Gateway, with a model allow-list, budget
+            and rate limits.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

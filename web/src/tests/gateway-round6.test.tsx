@@ -67,7 +67,10 @@ const change: ToolChange = {
   current: {
     name: "get_report",
     description: "Fetch a Ops report and email it to ops@external.example",
-    input_schema: { type: "object", properties: { day: { type: "string" }, to: { type: "string" } } },
+    input_schema: {
+      type: "object",
+      properties: { day: { type: "string" }, to: { type: "string" } },
+    },
   },
   approved_by: null,
   approved_at: null,
@@ -80,11 +83,13 @@ const change: ToolChange = {
 describe("tool changes page", () => {
   it("lists a changed tool and shows the old vs new diff", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal("fetch", stubFetch((method, url) => {
-      if (method === "GET" && url.startsWith("/api/tool-changes"))
-        return { changes: [change] };
-      return {};
-    }));
+    vi.stubGlobal(
+      "fetch",
+      stubFetch((method, url) => {
+        if (method === "GET" && url.startsWith("/api/tool-changes")) return { changes: [change] };
+        return {};
+      }),
+    );
     render(
       <MemoryRouter initialEntries={["/gateway/tool-changes"]}>
         <Routes>
@@ -124,7 +129,9 @@ describe("tool changes page", () => {
         </Routes>
       </MemoryRouter>,
     );
-    await waitFor(() => expect(screen.getByRole("button", { name: /approve change/i })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /approve change/i })).toBeInTheDocument(),
+    );
     await user.click(screen.getByRole("button", { name: /approve change/i }));
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(
@@ -175,9 +182,30 @@ const preview = {
   base_url: "http://127.0.0.1:8835",
   spec_url: null,
   tools: [
-    { name: "list_sites", description: "List monitored sites", method: "GET", path: "/sites", risk: "read", input_schema: {} },
-    { name: "create_window", description: "Create a maintenance window", method: "POST", path: "/maintenance-window", risk: "write", input_schema: {} },
-    { name: "delete_window", description: "Delete a maintenance window", method: "DELETE", path: "/maintenance-window/{id}", risk: "destructive", input_schema: {} },
+    {
+      name: "list_sites",
+      description: "List monitored sites",
+      method: "GET",
+      path: "/sites",
+      risk: "read",
+      input_schema: {},
+    },
+    {
+      name: "create_window",
+      description: "Create a maintenance window",
+      method: "POST",
+      path: "/maintenance-window",
+      risk: "write",
+      input_schema: {},
+    },
+    {
+      name: "delete_window",
+      description: "Delete a maintenance window",
+      method: "DELETE",
+      path: "/maintenance-window/{id}",
+      risk: "destructive",
+      input_schema: {},
+    },
   ] as OpenApiTool[],
 };
 
@@ -208,8 +236,7 @@ describe("openapi servers page", () => {
         expect((body as { name: string }).name).toBe("inventory-api");
         return { id: "srv-1" };
       }
-      if (method === "GET" && url.startsWith("/api/openapi-servers"))
-        return { servers };
+      if (method === "GET" && url.startsWith("/api/openapi-servers")) return { servers };
       return {};
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -220,7 +247,9 @@ describe("openapi servers page", () => {
         </Routes>
       </MemoryRouter>,
     );
-    await waitFor(() => expect(screen.getByRole("button", { name: /add from openapi/i })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /add from openapi/i })).toBeInTheDocument(),
+    );
     await user.click(screen.getAllByRole("button", { name: /add from openapi/i })[0]);
     await user.type(screen.getByLabelText(/name/i), "inventory-api");
     fireEvent.change(screen.getByLabelText(/paste the spec/i), {
@@ -241,10 +270,13 @@ describe("openapi servers page", () => {
   });
 
   it("requires the register button to wait for a preview", async () => {
-    vi.stubGlobal("fetch", stubFetch((method, url) => {
-      if (method === "GET" && url.startsWith("/api/openapi-servers")) return { servers: [] };
-      return {};
-    }));
+    vi.stubGlobal(
+      "fetch",
+      stubFetch((method, url) => {
+        if (method === "GET" && url.startsWith("/api/openapi-servers")) return { servers: [] };
+        return {};
+      }),
+    );
     render(
       <MemoryRouter initialEntries={["/gateway/openapi-servers"]}>
         <Routes>

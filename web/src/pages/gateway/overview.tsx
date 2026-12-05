@@ -12,7 +12,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { PageContainer, PageHeader, ErrorAlert, LoadingState } from "@/components/common/page-header";
+import {
+  PageContainer,
+  PageHeader,
+  ErrorAlert,
+  LoadingState,
+} from "@/components/common/page-header";
 import { api } from "@/lib/api";
 import { humanize } from "@/lib/utils";
 import type { PolicyHit, RiskClass } from "@/lib/types";
@@ -79,7 +84,10 @@ const RISK_VARIANT: Record<RiskClass, "secondary" | "outline" | "destructive" | 
   blocked: "default",
 };
 
-const DECISION_VARIANT: Record<GatewayDecision, "secondary" | "outline" | "destructive" | "default"> = {
+const DECISION_VARIANT: Record<
+  GatewayDecision,
+  "secondary" | "outline" | "destructive" | "default"
+> = {
   allowed: "secondary",
   proposal: "outline",
   blocked: "destructive",
@@ -97,11 +105,7 @@ function riskBadge(risk: RiskClass) {
 }
 
 function decisionBadge(decision: GatewayDecision) {
-  return (
-    <Badge variant={DECISION_VARIANT[decision] ?? "outline"}>
-      {decision}
-    </Badge>
-  );
+  return <Badge variant={DECISION_VARIANT[decision] ?? "outline"}>{decision}</Badge>;
 }
 
 function formatTime(ts: string): string {
@@ -138,7 +142,10 @@ function DecisionHourChart({ hourly }: { hourly: GatewayStats["hourly"] }) {
     rate_limited: "bg-orange-500/70",
     error: "bg-zinc-500/70",
   };
-  const max = Math.max(1, ...hours.map((h) => Object.values(byHour.get(h) ?? {}).reduce((a, b) => a + b, 0)));
+  const max = Math.max(
+    1,
+    ...hours.map((h) => Object.values(byHour.get(h) ?? {}).reduce((a, b) => a + b, 0)),
+  );
 
   return (
     <div>
@@ -147,10 +154,20 @@ function DecisionHourChart({ hourly }: { hourly: GatewayStats["hourly"] }) {
           const bucket = byHour.get(hour) ?? {};
           const total = Object.values(bucket).reduce((a, b) => a + b, 0);
           return (
-            <div key={hour} className="flex h-full flex-1 flex-col justify-end gap-px" title={`${new Date(hour).toLocaleString()}: ${total}`}>
-              {decisions.filter((d) => bucket[d]).map((d) => (
-                <div key={d} className={colors[d]} style={{ height: `${(bucket[d] / max) * 100}%` }} />
-              ))}
+            <div
+              key={hour}
+              className="flex h-full flex-1 flex-col justify-end gap-px"
+              title={`${new Date(hour).toLocaleString()}: ${total}`}
+            >
+              {decisions
+                .filter((d) => bucket[d])
+                .map((d) => (
+                  <div
+                    key={d}
+                    className={colors[d]}
+                    style={{ height: `${(bucket[d] / max) * 100}%` }}
+                  />
+                ))}
             </div>
           );
         })}
@@ -171,7 +188,9 @@ function KpiTile({ label, value, hint }: { label: string; value: number | string
   return (
     <Card>
       <CardContent className="pt-6">
-        <div className="text-muted-foreground text-xs font-medium uppercase tracking-wide">{label}</div>
+        <div className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+          {label}
+        </div>
         <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
         {hint ? <div className="text-muted-foreground mt-1 text-xs">{hint}</div> : null}
       </CardContent>
@@ -188,25 +207,28 @@ export function GatewayOverviewPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async (showLoading: boolean) => {
-    if (showLoading) setLoading(true);
-    setError(null);
-    try {
-      const [eventsRes, statsRes] = await Promise.all([
-        api.get<{ events: GatewayEvent[] }>("/api/gateway/events", {
-          limit: 50,
-          ...(agentFilter ? { agent_id: agentFilter } : {}),
-        }),
-        api.get<GatewayStats>("/api/gateway/stats", { hours }),
-      ]);
-      setEvents(eventsRes.events ?? []);
-      setStats(statsRes);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Failed to load gateway data");
-    } finally {
-      if (showLoading) setLoading(false);
-    }
-  }, [hours, agentFilter]);
+  const load = useCallback(
+    async (showLoading: boolean) => {
+      if (showLoading) setLoading(true);
+      setError(null);
+      try {
+        const [eventsRes, statsRes] = await Promise.all([
+          api.get<{ events: GatewayEvent[] }>("/api/gateway/events", {
+            limit: 50,
+            ...(agentFilter ? { agent_id: agentFilter } : {}),
+          }),
+          api.get<GatewayStats>("/api/gateway/stats", { hours }),
+        ]);
+        setEvents(eventsRes.events ?? []);
+        setStats(statsRes);
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "Failed to load gateway data");
+      } finally {
+        if (showLoading) setLoading(false);
+      }
+    },
+    [hours, agentFilter],
+  );
 
   useEffect(() => {
     void load(true);
@@ -255,12 +277,37 @@ export function GatewayOverviewPage() {
       {!loading && !error ? (
         <>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-6">
-            <KpiTile label="Tool calls" value={Object.values(byDecision).reduce((a, b) => a + b, 0)} />
-            <KpiTile label="Allowed" value={(byDecision.allowed ?? 0) + (byDecision.executed ?? 0)} hint="ran without approval" />
-            <KpiTile label="Proposals pending" value={proposals.pending ?? 0} hint={<Link className="underline" to="/approvals">review</Link> as unknown as string} />
+            <KpiTile
+              label="Tool calls"
+              value={Object.values(byDecision).reduce((a, b) => a + b, 0)}
+            />
+            <KpiTile
+              label="Allowed"
+              value={(byDecision.allowed ?? 0) + (byDecision.executed ?? 0)}
+              hint="ran without approval"
+            />
+            <KpiTile
+              label="Proposals pending"
+              value={proposals.pending ?? 0}
+              hint={
+                (
+                  <Link className="underline" to="/approvals">
+                    review
+                  </Link>
+                ) as unknown as string
+              }
+            />
             <KpiTile label="Blocked" value={byDecision.blocked ?? 0} hint="policy or guard" />
-            <KpiTile label="Rate limited" value={byDecision.rate_limited ?? 0} hint="agent quotas" />
-            <KpiTile label="Guard findings" value={findingKinds.reduce((a, [, n]) => a + n, 0)} hint={findingKinds.length + " kinds"} />
+            <KpiTile
+              label="Rate limited"
+              value={byDecision.rate_limited ?? 0}
+              hint="agent quotas"
+            />
+            <KpiTile
+              label="Guard findings"
+              value={findingKinds.reduce((a, [, n]) => a + n, 0)}
+              hint={findingKinds.length + " kinds"}
+            />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -313,11 +360,16 @@ export function GatewayOverviewPage() {
           <Card>
             <CardHeader>
               <CardTitle>Agents</CardTitle>
-              <CardDescription>Tool calls per agent in the window, plus their LLM calls through the AI Gateway. Unregistered callers use personal keys or sessions.</CardDescription>
+              <CardDescription>
+                Tool calls per agent in the window, plus their LLM calls through the AI Gateway.
+                Unregistered callers use personal keys or sessions.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {byAgent.length === 0 ? (
-                <p className="text-muted-foreground text-sm">No agent activity in the selected window.</p>
+                <p className="text-muted-foreground text-sm">
+                  No agent activity in the selected window.
+                </p>
               ) : (
                 <Table>
                   <TableHeader>
@@ -338,7 +390,10 @@ export function GatewayOverviewPage() {
                       <TableRow key={a.agent_id ?? "unregistered"}>
                         <TableCell className="font-medium">
                           {a.agent_id ? (
-                            <Link className="underline underline-offset-4" to={`/agents/${a.agent_id}`}>
+                            <Link
+                              className="underline underline-offset-4"
+                              to={`/agents/${a.agent_id}`}
+                            >
                               {a.agent_name}
                             </Link>
                           ) : (
@@ -370,142 +425,179 @@ export function GatewayOverviewPage() {
           <Card>
             <CardHeader>
               <CardTitle>Live event stream</CardTitle>
-              <CardDescription>Most recent tool calls, refreshed every 5 seconds. Click a row for details.</CardDescription>
+              <CardDescription>
+                Most recent tool calls, refreshed every 5 seconds. Click a row for details.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {events.length === 0 ? (
-                <p className="text-muted-foreground py-6 text-center text-sm">No gateway events yet. Connect an agent below.</p>
+                <p className="text-muted-foreground py-6 text-center text-sm">
+                  No gateway events yet. Connect an agent below.
+                </p>
               ) : (
                 <>
-                <div className="mb-3 flex items-center gap-2">
-                  <span className="text-muted-foreground text-xs font-medium uppercase">Filter</span>
-                  <select
-                    value={agentFilter}
-                    onChange={(e) => setAgentFilter(e.target.value)}
-                    className="border-input bg-background h-8 max-w-56 rounded-md border px-2 text-sm"
-                    aria-label="Filter events by agent"
-                  >
-                    <option value="">All agents</option>
-                    <option value="unregistered">Unregistered</option>
-                    {byAgent
-                      .filter((a) => a.agent_id)
-                      .map((a) => (
-                        <option key={a.agent_id} value={a.agent_id as string}>
-                          {a.agent_name}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Time</TableHead>
-                      <TableHead>Agent</TableHead>
-                      <TableHead>Tool</TableHead>
-                      <TableHead>Risk</TableHead>
-                      <TableHead>Decision</TableHead>
-                      <TableHead className="text-right">Latency</TableHead>
-                      <TableHead>Findings</TableHead>
-                      <TableHead>Proposal</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {events.map((e) => (
-                      <>
-                        <TableRow
-                          key={e.id}
-                          className="cursor-pointer"
-                          onClick={() => setExpanded(expanded === e.id ? null : e.id)}
-                        >
-                          <TableCell className="whitespace-nowrap tabular-nums">{formatTime(e.ts)}</TableCell>
-                          <TableCell className="max-w-40">
-                            {e.agent_id ? (
-                              <Link
-                                className="underline underline-offset-4"
-                                to={`/agents/${e.agent_id}`}
-                                title={e.client ?? undefined}
-                              >
-                                {e.agent_name ?? e.agent_id}
-                              </Link>
-                            ) : (
-                              <div className="flex flex-col">
-                                <span>Unregistered</span>
-                                <span className="text-muted-foreground max-w-32 truncate text-xs" title={e.client ?? undefined}>
-                                  {shortClient(e.client)}
-                                </span>
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="max-w-56 truncate font-medium" title={e.tool_name}>{e.tool_name}</TableCell>
-                          <TableCell>{riskBadge(e.risk)}</TableCell>
-                          <TableCell>{decisionBadge(e.decision)}</TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {e.latency_ms != null ? `${e.latency_ms} ms` : "—"}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap gap-1">
-                              {(e.findings ?? []).map((f, i) => (
-                                <Badge key={i} variant="outline" title={f.detail}>
-                                  {f.kind}
-                                  {f.count && f.count > 1 ? ` ×${f.count}` : ""}
-                                </Badge>
-                              ))}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            {e.proposal_id ? (
-                              <Link className="text-primary underline" to={`/approvals/${e.proposal_id}`}>
-                                view
-                              </Link>
-                            ) : (
-                              "—"
-                            )}
-                          </TableCell>
-                        </TableRow>
-                        {expanded === e.id ? (
-                          <TableRow key={`${e.id}-detail`}>
-                            <TableCell colSpan={8}>
-                              <div className="grid gap-2 md:grid-cols-2">
-                                <div>
-                                  <div className="text-muted-foreground mb-1 text-xs font-medium uppercase">Arguments preview</div>
-                                  <pre className="bg-muted max-h-40 overflow-auto rounded p-2 text-xs">
-                                    {JSON.stringify(e.args_preview ?? {}, null, 2)}
-                                  </pre>
+                  <div className="mb-3 flex items-center gap-2">
+                    <span className="text-muted-foreground text-xs font-medium uppercase">
+                      Filter
+                    </span>
+                    <select
+                      value={agentFilter}
+                      onChange={(e) => setAgentFilter(e.target.value)}
+                      className="border-input bg-background h-8 max-w-56 rounded-md border px-2 text-sm"
+                      aria-label="Filter events by agent"
+                    >
+                      <option value="">All agents</option>
+                      <option value="unregistered">Unregistered</option>
+                      {byAgent
+                        .filter((a) => a.agent_id)
+                        .map((a) => (
+                          <option key={a.agent_id} value={a.agent_id as string}>
+                            {a.agent_name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Time</TableHead>
+                        <TableHead>Agent</TableHead>
+                        <TableHead>Tool</TableHead>
+                        <TableHead>Risk</TableHead>
+                        <TableHead>Decision</TableHead>
+                        <TableHead className="text-right">Latency</TableHead>
+                        <TableHead>Findings</TableHead>
+                        <TableHead>Proposal</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {events.map((e) => (
+                        <>
+                          <TableRow
+                            key={e.id}
+                            className="cursor-pointer"
+                            onClick={() => setExpanded(expanded === e.id ? null : e.id)}
+                          >
+                            <TableCell className="whitespace-nowrap tabular-nums">
+                              {formatTime(e.ts)}
+                            </TableCell>
+                            <TableCell className="max-w-40">
+                              {e.agent_id ? (
+                                <Link
+                                  className="underline underline-offset-4"
+                                  to={`/agents/${e.agent_id}`}
+                                  title={e.client ?? undefined}
+                                >
+                                  {e.agent_name ?? e.agent_id}
+                                </Link>
+                              ) : (
+                                <div className="flex flex-col">
+                                  <span>Unregistered</span>
+                                  <span
+                                    className="text-muted-foreground max-w-32 truncate text-xs"
+                                    title={e.client ?? undefined}
+                                  >
+                                    {shortClient(e.client)}
+                                  </span>
                                 </div>
-                                <div>
-                                  <div className="text-muted-foreground mb-1 text-xs font-medium uppercase">Result preview</div>
-                                  <pre className="bg-muted max-h-40 overflow-auto rounded p-2 text-xs">
-                                    {e.result_preview ?? "—"}
-                                  </pre>
-                                </div>
-                                {e.policy_name || (e.policy_audit && e.policy_audit.length > 0) ? (
-                                  <div className="md:col-span-2">
-                                    <div className="text-muted-foreground mb-1 text-xs font-medium uppercase">Access policies</div>
-                                    <div className="space-y-1 text-sm">
-                                      {e.policy_name ? (
-                                        <p data-testid="event-policy">
-                                          Decided by policy <span className="font-medium">{e.policy_name}</span>
-                                          {e.policy_effect ? ` (${humanize(e.policy_effect)})` : ""}
-                                        </p>
-                                      ) : null}
-                                      {(e.policy_audit ?? []).map((hit, i) => (
-                                        <p key={i} data-testid="event-policy-audit" className="text-muted-foreground">
-                                          Policy <span className="font-medium">{hit.policy_name}</span> would have{" "}
-                                          {humanize(hit.effect)} (log only, no effect on this call)
-                                          {hit.error ? ` — its condition failed here: ${hit.error}` : ""}
-                                        </p>
-                                      ))}
-                                    </div>
-                                  </div>
-                                ) : null}
+                              )}
+                            </TableCell>
+                            <TableCell
+                              className="max-w-56 truncate font-medium"
+                              title={e.tool_name}
+                            >
+                              {e.tool_name}
+                            </TableCell>
+                            <TableCell>{riskBadge(e.risk)}</TableCell>
+                            <TableCell>{decisionBadge(e.decision)}</TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {e.latency_ms != null ? `${e.latency_ms} ms` : "—"}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-wrap gap-1">
+                                {(e.findings ?? []).map((f, i) => (
+                                  <Badge key={i} variant="outline" title={f.detail}>
+                                    {f.kind}
+                                    {f.count && f.count > 1 ? ` ×${f.count}` : ""}
+                                  </Badge>
+                                ))}
                               </div>
                             </TableCell>
+                            <TableCell>
+                              {e.proposal_id ? (
+                                <Link
+                                  className="text-primary underline"
+                                  to={`/approvals/${e.proposal_id}`}
+                                >
+                                  view
+                                </Link>
+                              ) : (
+                                "—"
+                              )}
+                            </TableCell>
                           </TableRow>
-                        ) : null}
-                      </>
-                    ))}
-                  </TableBody>
-                </Table>
+                          {expanded === e.id ? (
+                            <TableRow key={`${e.id}-detail`}>
+                              <TableCell colSpan={8}>
+                                <div className="grid gap-2 md:grid-cols-2">
+                                  <div>
+                                    <div className="text-muted-foreground mb-1 text-xs font-medium uppercase">
+                                      Arguments preview
+                                    </div>
+                                    <pre className="bg-muted max-h-40 overflow-auto rounded p-2 text-xs">
+                                      {JSON.stringify(e.args_preview ?? {}, null, 2)}
+                                    </pre>
+                                  </div>
+                                  <div>
+                                    <div className="text-muted-foreground mb-1 text-xs font-medium uppercase">
+                                      Result preview
+                                    </div>
+                                    <pre className="bg-muted max-h-40 overflow-auto rounded p-2 text-xs">
+                                      {e.result_preview ?? "—"}
+                                    </pre>
+                                  </div>
+                                  {e.policy_name ||
+                                  (e.policy_audit && e.policy_audit.length > 0) ? (
+                                    <div className="md:col-span-2">
+                                      <div className="text-muted-foreground mb-1 text-xs font-medium uppercase">
+                                        Access policies
+                                      </div>
+                                      <div className="space-y-1 text-sm">
+                                        {e.policy_name ? (
+                                          <p data-testid="event-policy">
+                                            Decided by policy{" "}
+                                            <span className="font-medium">{e.policy_name}</span>
+                                            {e.policy_effect
+                                              ? ` (${humanize(e.policy_effect)})`
+                                              : ""}
+                                          </p>
+                                        ) : null}
+                                        {(e.policy_audit ?? []).map((hit, i) => (
+                                          <p
+                                            key={i}
+                                            data-testid="event-policy-audit"
+                                            className="text-muted-foreground"
+                                          >
+                                            Policy{" "}
+                                            <span className="font-medium">{hit.policy_name}</span>{" "}
+                                            would have {humanize(hit.effect)} (log only, no effect
+                                            on this call)
+                                            {hit.error
+                                              ? ` — its condition failed here: ${hit.error}`
+                                              : ""}
+                                          </p>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  ) : null}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ) : null}
+                        </>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </>
               )}
             </CardContent>
@@ -518,16 +610,23 @@ export function GatewayOverviewPage() {
                 Connect an agent
               </CardTitle>
               <CardDescription>
-                Point any MCP-compatible agent at your profile endpoint. Tool calls flow through the policy gate and show up in the stream above.
+                Point any MCP-compatible agent at your profile endpoint. Tool calls flow through the
+                policy gate and show up in the stream above.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div>
-                <div className="text-muted-foreground mb-1 text-xs font-medium uppercase">Profile MCP URL</div>
-                <code className="bg-muted block overflow-auto rounded p-2 text-xs">{origin}/api/mcp/&lt;profile-id&gt;</code>
+                <div className="text-muted-foreground mb-1 text-xs font-medium uppercase">
+                  Profile MCP URL
+                </div>
+                <code className="bg-muted block overflow-auto rounded p-2 text-xs">
+                  {origin}/api/mcp/&lt;profile-id&gt;
+                </code>
               </div>
               <div>
-                <div className="text-muted-foreground mb-1 text-xs font-medium uppercase">Claude Code</div>
+                <div className="text-muted-foreground mb-1 text-xs font-medium uppercase">
+                  Claude Code
+                </div>
                 <div className="flex items-start gap-2">
                   <code className="bg-muted flex-1 overflow-auto rounded p-2 text-xs">
                     claude mcp add --transport http &lt;name&gt; {origin}/api/mcp/&lt;profile-id&gt;
@@ -547,9 +646,23 @@ export function GatewayOverviewPage() {
               </div>
               <p className="text-muted-foreground">
                 Discovery manifests:{" "}
-                <a className="text-primary underline" href="/.well-known/ard.json" target="_blank" rel="noreferrer">/.well-known/ard.json</a>{" "}
+                <a
+                  className="text-primary underline"
+                  href="/.well-known/ard.json"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  /.well-known/ard.json
+                </a>{" "}
                 ·{" "}
-                <a className="text-primary underline" href="/.well-known/agent-app.json" target="_blank" rel="noreferrer">/.well-known/agent-app.json</a>
+                <a
+                  className="text-primary underline"
+                  href="/.well-known/agent-app.json"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  /.well-known/agent-app.json
+                </a>
               </p>
             </CardContent>
           </Card>

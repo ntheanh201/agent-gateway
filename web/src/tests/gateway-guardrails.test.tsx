@@ -58,21 +58,26 @@ function renderPage() {
 }
 describe("guardrails page", () => {
   it("lists providers with phases, action and fail mode", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.startsWith("/api/guardrails/providers"))
-        return jsonResponse({ providers: [provider] });
-      if (url.startsWith("/api/guardrails/settings"))
-        return jsonResponse({ tool_result_injection: "flag" });
-      return jsonResponse({});
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.startsWith("/api/guardrails/providers"))
+          return jsonResponse({ providers: [provider] });
+        if (url.startsWith("/api/guardrails/settings"))
+          return jsonResponse({ tool_result_injection: "flag" });
+        return jsonResponse({});
+      }),
+    );
     renderPage();
     await waitFor(() =>
       expect(screen.getByTestId("guardrail-provider-soc-webhook")).toBeInTheDocument(),
     );
     expect(screen.getByText("Tool Response")).toBeInTheDocument();
     expect(screen.getByText("fail closed")).toBeInTheDocument();
-    expect(screen.getByText("Flag: pass the result, record the finding (today's behaviour)")).toBeInTheDocument();
+    expect(
+      screen.getByText("Flag: pass the result, record the finding (today's behaviour)"),
+    ).toBeInTheDocument();
   });
 
   it("creates a provider with phases and fail mode", async () => {
@@ -80,7 +85,8 @@ describe("guardrails page", () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = (init?.method ?? "GET").toUpperCase();
-      if (method === "POST" && url === "/api/guardrails/providers") return jsonResponse(provider, 201);
+      if (method === "POST" && url === "/api/guardrails/providers")
+        return jsonResponse(provider, 201);
       if (url.startsWith("/api/guardrails/providers")) return jsonResponse({ providers: [] });
       if (url.startsWith("/api/guardrails/settings"))
         return jsonResponse({ tool_result_injection: "flag" });
@@ -88,7 +94,9 @@ describe("guardrails page", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     renderPage();
-    await waitFor(() => expect(screen.getAllByRole("button", { name: /new provider/i })[0]).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: /new provider/i })[0]).toBeInTheDocument(),
+    );
     await user.click(screen.getAllByRole("button", { name: /new provider/i })[0]);
     await user.type(screen.getByLabelText("Name"), "mock");
     await user.type(screen.getByLabelText("URL"), "http://127.0.0.1:8834/check");
@@ -107,15 +115,18 @@ describe("guardrails page", () => {
 
   it("runs the test box and shows the action with provider findings", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const method = (init?.method ?? "GET").toUpperCase();
-      if (method === "POST" && url === "/api/guardrails/test") return jsonResponse(testResult);
-      if (url.startsWith("/api/guardrails/providers")) return jsonResponse({ providers: [] });
-      if (url.startsWith("/api/guardrails/settings"))
-        return jsonResponse({ tool_result_injection: "flag" });
-      return jsonResponse({});
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = (init?.method ?? "GET").toUpperCase();
+        if (method === "POST" && url === "/api/guardrails/test") return jsonResponse(testResult);
+        if (url.startsWith("/api/guardrails/providers")) return jsonResponse({ providers: [] });
+        if (url.startsWith("/api/guardrails/settings"))
+          return jsonResponse({ tool_result_injection: "flag" });
+        return jsonResponse({});
+      }),
+    );
     renderPage();
     await waitFor(() => expect(screen.getByTestId("guardrail-test-box")).toBeInTheDocument());
     await user.type(screen.getByLabelText("Sample text"), "internal-secret-1");
@@ -131,7 +142,10 @@ describe("guardrails page", () => {
       const url = String(input);
       const method = (init?.method ?? "GET").toUpperCase();
       if (method === "PUT" && url === "/api/guardrails/settings")
-        return jsonResponse({ tool_result_injection: (init?.body && JSON.parse(String(init.body)).tool_result_injection) ?? "flag" });
+        return jsonResponse({
+          tool_result_injection:
+            (init?.body && JSON.parse(String(init.body)).tool_result_injection) ?? "flag",
+        });
       if (url.startsWith("/api/guardrails/providers")) return jsonResponse({ providers: [] });
       if (url.startsWith("/api/guardrails/settings"))
         return jsonResponse({ tool_result_injection: "flag" });
@@ -140,7 +154,9 @@ describe("guardrails page", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderPage();
     await waitFor(() =>
-      expect(screen.getByLabelText("Flag: pass the result, record the finding (today's behaviour)")).toBeChecked(),
+      expect(
+        screen.getByLabelText("Flag: pass the result, record the finding (today's behaviour)"),
+      ).toBeChecked(),
     );
     await user.click(screen.getByLabelText("Block: refuse the result and tell the agent why"));
     await waitFor(() => {

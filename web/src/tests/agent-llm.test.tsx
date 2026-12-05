@@ -165,9 +165,13 @@ describe("LLM access card", () => {
   });
 
   it("formats sub-cent budgets precisely", async () => {
-    stubFetch(withDefaults((_method, url) =>
-      url === "/api/agents/agent-1/llm" ? { ...llm, budget_usd: 0.002, usage: { ...llm.usage, spend_period_usd: 0.002 } } : agent,
-    ));
+    stubFetch(
+      withDefaults((_method, url) =>
+        url === "/api/agents/agent-1/llm"
+          ? { ...llm, budget_usd: 0.002, usage: { ...llm.usage, spend_period_usd: 0.002 } }
+          : agent,
+      ),
+    );
 
     renderAt("/agents/agent-1");
 
@@ -186,7 +190,9 @@ describe("LLM access card", () => {
           return { key: secret, prefix: "sk-agw1", public_base_url: "http://127.0.0.1:8823" };
         }
         if (url === "/api/agents/agent-1/llm") {
-          return keyIssued ? { ...llm, key: { ...llm.key, prefix: "sk-agw1" } } : { ...llm, key: null };
+          return keyIssued
+            ? { ...llm, key: { ...llm.key, prefix: "sk-agw1" } }
+            : { ...llm, key: null };
         }
         return agent;
       }),
@@ -238,7 +244,9 @@ describe("LLM access card", () => {
   it("disables issuing with a reason for a suspended agent", async () => {
     stubFetch(
       withDefaults((_method, url) =>
-        url === "/api/agents/agent-1/llm" ? { ...llm, key: null } : { ...agent, status: "suspended" },
+        url === "/api/agents/agent-1/llm"
+          ? { ...llm, key: null }
+          : { ...agent, status: "suspended" },
       ),
     );
 
@@ -251,11 +259,13 @@ describe("LLM access card", () => {
 
   it("says no connection is enabled when none is", async () => {
     stubFetch((_method, url) => {
-      if (url === "/api/aigw/connections") return { connections: [{ ...connection, enabled: false }] };
+      if (url === "/api/aigw/connections")
+        return { connections: [{ ...connection, enabled: false }] };
       if (url === "/api/aigw/connections/conn-1/status") {
         return { reachable: false, models: [], error: "down" };
       }
-      if (url === "/api/agents/agent-1/llm") return { ...llm, key: null, connection_id: null, connection: null };
+      if (url === "/api/agents/agent-1/llm")
+        return { ...llm, key: null, connection_id: null, connection: null };
       if (url === "/api/gateway/events?agent_id=agent-1&limit=20") return { events: [] };
       if (url === "/api/gateway/proposals?state=all") return { proposals: [] };
       return agent;
@@ -391,7 +401,12 @@ describe("AIGW connections page", () => {
     stubFetch((_method, url) => {
       if (url === "/api/aigw/connections") return { connections: [connection, envConnection] };
       if (url === "/api/aigw/connections/conn-1/status") {
-        return { reachable: true, version: "1.0", models: ["gemini-flash", "gpt-mock"], error: null };
+        return {
+          reachable: true,
+          version: "1.0",
+          models: ["gemini-flash", "gpt-mock"],
+          error: null,
+        };
       }
       if (url === "/api/aigw/connections/conn-2/status") {
         return { reachable: false, models: [], error: "connection refused" };
@@ -404,11 +419,15 @@ describe("AIGW connections page", () => {
     const row = await screen.findByTestId("aigw-connection-conn-1", undefined, { timeout: 3000 });
     expect(within(row).getByText("AIGW primary")).toBeInTheDocument();
     // status comes from a second request per row, after the list renders
-    expect(await within(row).findByText("Reachable", undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(
+      await within(row).findByText("Reachable", undefined, { timeout: 3000 }),
+    ).toBeInTheDocument();
     expect(within(row).getByText("2")).toBeInTheDocument(); // models
     const envRow = screen.getByTestId("aigw-connection-conn-2");
     expect(within(envRow).getByText(/from server env/)).toBeInTheDocument();
-    expect(await within(envRow).findByText("Unreachable", undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(
+      await within(envRow).findByText("Unreachable", undefined, { timeout: 3000 }),
+    ).toBeInTheDocument();
     // env rows have no edit/delete, only enable/disable
     expect(within(envRow).queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
     expect(within(envRow).getByRole("button", { name: "Disable" })).toBeInTheDocument();
@@ -428,7 +447,9 @@ describe("AIGW connections page", () => {
 
     renderAt("/gateway/connections");
 
-    await user.click(await screen.findByRole("button", { name: "New connection" }, { timeout: 3000 }));
+    await user.click(
+      await screen.findByRole("button", { name: "New connection" }, { timeout: 3000 }),
+    );
     await user.type(screen.getByLabelText("Name"), "AIGW secondary");
     await user.type(screen.getByLabelText("Admin API base URL"), "http://gateway.internal:8823");
     await user.type(screen.getByLabelText("Master key"), "sk-master");

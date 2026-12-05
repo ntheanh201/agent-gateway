@@ -41,7 +41,10 @@ function LlmCell({ agent }: { agent: Agent }) {
   if (!llm) return <span className="text-muted-foreground text-sm">—</span>;
   if (!llm.enabled) {
     return (
-      <span className="text-muted-foreground flex items-center gap-1.5 text-sm" title="LLM access off">
+      <span
+        className="text-muted-foreground flex items-center gap-1.5 text-sm"
+        title="LLM access off"
+      >
         <span className="inline-block size-2 rounded-full bg-zinc-300 dark:bg-zinc-600" />
         Off
       </span>
@@ -52,10 +55,7 @@ function LlmCell({ agent }: { agent: Agent }) {
     ? llm.key_state.charAt(0).toUpperCase() + llm.key_state.slice(1)
     : "No key";
   return (
-    <span
-      className="flex items-center gap-1.5 text-sm"
-      title={`LLM key ${label.toLowerCase()}`}
-    >
+    <span className="flex items-center gap-1.5 text-sm" title={`LLM key ${label.toLowerCase()}`}>
       <span className={`inline-block size-2 rounded-full ${dot}`} aria-hidden />
       <span className="tabular-nums">${(llm.spend_today_usd ?? 0).toFixed(2)} today</span>
     </span>

@@ -59,7 +59,9 @@ function SpanDetails({ span }: { span: TraceSpan }) {
           <Field label="Status">{span.status}</Field>
           {span.decision ? <Field label="Decision">{span.decision}</Field> : null}
           {span.risk ? <Field label="Risk">{span.risk}</Field> : null}
-          {span.tokens != null ? <Field label="Tokens">{span.tokens.toLocaleString()}</Field> : null}
+          {span.tokens != null ? (
+            <Field label="Tokens">{span.tokens.toLocaleString()}</Field>
+          ) : null}
           {span.spend_usd != null ? (
             <Field label="Spend">${span.spend_usd.toFixed(4)}</Field>
           ) : null}

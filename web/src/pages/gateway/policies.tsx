@@ -298,9 +298,7 @@ export default function PoliciesPage() {
             <Shield className="size-4" />
             Default behaviour
           </CardTitle>
-          <CardDescription>
-            What happens to a call that no policy decided.
-          </CardDescription>
+          <CardDescription>What happens to a call that no policy decided.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           <div className="flex flex-wrap items-center gap-4">
@@ -391,7 +389,10 @@ export default function PoliciesPage() {
                       <EffectBadge effect={p.effect} />
                     </TableCell>
                     <TableCell>
-                      <code className="text-muted-foreground max-w-72 truncate text-xs" title={p.condition}>
+                      <code
+                        className="text-muted-foreground max-w-72 truncate text-xs"
+                        title={p.condition}
+                      >
                         {p.condition}
                       </code>
                     </TableCell>
@@ -429,9 +430,7 @@ export default function PoliciesPage() {
         <Dialog open onOpenChange={(open) => !open && setEditing(null)}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>
-                {editing === "new" ? "New policy" : `Edit ${editing.name}`}
-              </DialogTitle>
+              <DialogTitle>{editing === "new" ? "New policy" : `Edit ${editing.name}`}</DialogTitle>
               <DialogDescription>
                 The condition is a CEL expression over agent, user, tool, args, target and request.
                 A condition that cannot be evaluated counts as matched for deny and approval, as not
@@ -481,7 +480,11 @@ export default function PoliciesPage() {
                     id="policy-scope"
                     value={form.scope}
                     onChange={(e) =>
-                      setForm({ ...form, scope: e.target.value as AccessPolicy["scope"], scope_id: "" })
+                      setForm({
+                        ...form,
+                        scope: e.target.value as AccessPolicy["scope"],
+                        scope_id: "",
+                      })
                     }
                   >
                     {scopeOptions.map((s) => (
@@ -494,7 +497,11 @@ export default function PoliciesPage() {
                 {form.scope !== "global" ? (
                   <div className="space-y-2">
                     <Label htmlFor="policy-scope-id">
-                      {form.scope === "agent" ? "Agent" : form.scope === "profile" ? "Profile" : "MCP server"}
+                      {form.scope === "agent"
+                        ? "Agent"
+                        : form.scope === "profile"
+                          ? "Profile"
+                          : "MCP server"}
                     </Label>
                     {form.scope === "agent" ? (
                       <Select
@@ -530,7 +537,11 @@ export default function PoliciesPage() {
                   >
                     {APPLIES.map((kind) => (
                       <option key={kind} value={kind}>
-                        {kind === "all" ? "Tool calls and A2A" : kind === "tool" ? "Tool calls" : "A2A messages"}
+                        {kind === "all"
+                          ? "Tool calls and A2A"
+                          : kind === "tool"
+                            ? "Tool calls"
+                            : "A2A messages"}
                       </option>
                     ))}
                   </Select>
@@ -694,19 +705,15 @@ function PolicyTestPanel({ defaultMode }: { defaultMode: string }) {
           Test a policy decision
         </CardTitle>
         <CardDescription>
-          Decides one call against the stored policies without running or recording it — the dry
-          run for the default-deny switch. Unsaved drafts are not included.
+          Decides one call against the stored policies without running or recording it — the dry run
+          for the default-deny switch. Unsaved drafts are not included.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="test-agent">Agent</Label>
-            <Select
-              id="test-agent"
-              value={agentID}
-              onChange={(e) => setAgentID(e.target.value)}
-            >
+            <Select id="test-agent" value={agentID} onChange={(e) => setAgentID(e.target.value)}>
               <option value="">Unknown / unregistered</option>
               {agents.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -751,7 +758,11 @@ function PolicyTestPanel({ defaultMode }: { defaultMode: string }) {
               <EffectBadge effect={decision.effect} />
               <span className="text-sm font-medium">{decision.reason}</span>
             </div>
-            <MatchTable title="Matched (enforced)" hits={decision.matched} empty="No enforced policy matched." />
+            <MatchTable
+              title="Matched (enforced)"
+              hits={decision.matched}
+              empty="No enforced policy matched."
+            />
             <MatchTable
               title="Would have (log only)"
               hits={decision.audit_only}
@@ -818,7 +829,9 @@ export function PolicyHits({ policyId }: { policyId: string }) {
   if (error) return <ErrorAlert message={error} />;
   if (!hits) return <LoadingState label="Loading hits…" />;
   if (hits.length === 0)
-    return <p className="text-muted-foreground text-sm">No recorded call matched this policy yet.</p>;
+    return (
+      <p className="text-muted-foreground text-sm">No recorded call matched this policy yet.</p>
+    );
   return (
     <Table>
       <TableHeader>
@@ -844,11 +857,7 @@ export function PolicyHits({ policyId }: { policyId: string }) {
             <TableCell className="text-sm">{hit.effect || "—"}</TableCell>
             <TableCell className="text-sm">{hit.mode}</TableCell>
             <TableCell className="text-sm">
-              {hit.trace_id ? (
-                <code className="text-xs">{hit.trace_id.slice(0, 8)}…</code>
-              ) : (
-                "—"
-              )}
+              {hit.trace_id ? <code className="text-xs">{hit.trace_id.slice(0, 8)}…</code> : "—"}
             </TableCell>
           </TableRow>
         ))}

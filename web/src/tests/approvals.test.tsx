@@ -131,7 +131,12 @@ describe("Risk policy section", () => {
       if ((init?.method ?? "GET") === "GET") {
         return jsonResponse({
           policies: [
-            { tool_name: "restart_service", risk: "write", effect_template: null, source: "default" },
+            {
+              tool_name: "restart_service",
+              risk: "write",
+              effect_template: null,
+              source: "default",
+            },
           ],
         });
       }
@@ -141,7 +146,10 @@ describe("Risk policy section", () => {
 
     render(<RiskPolicySection serverId="server-1" />);
 
-    await user.selectOptions(await screen.findByLabelText("Risk for restart_service"), "destructive");
+    await user.selectOptions(
+      await screen.findByLabelText("Risk for restart_service"),
+      "destructive",
+    );
     await user.type(screen.getByLabelText("Effect template for restart_service"), "Restart it");
     await user.click(screen.getByRole("button", { name: "Save policy for restart_service" }));
 

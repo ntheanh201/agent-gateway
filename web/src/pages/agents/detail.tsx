@@ -245,12 +245,7 @@ function AgentDetail({ agentId }: { agentId: string }) {
       ) : null}
       {agent.audience === "users" && canManage ? <AgentGrantsSection agent={agent} /> : null}
       {isOwner || isAdmin ? <AgentEndpointsCard audience={agent.audience} /> : null}
-      <LlmAccessCard
-        agent={agent}
-        canManage={canManage}
-        isOwner={isOwner}
-        onChanged={reload}
-      />
+      <LlmAccessCard agent={agent} canManage={canManage} isOwner={isOwner} onChanged={reload} />
       <OAuthSection agent={agent} isOwner={isOwner} canManage={canManage} onChanged={reload} />
 
       <Card>

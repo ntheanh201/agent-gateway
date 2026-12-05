@@ -121,9 +121,7 @@ export function LlmSettingsFields({
 }) {
   const connection = connections.find((c) => c.id === settings.connection_id) ?? null;
   const models = settings.connection_id ? (connectionModels[settings.connection_id] ?? null) : null;
-  const unavailable = models
-    ? settings.models.filter((model) => !models.includes(model))
-    : [];
+  const unavailable = models ? settings.models.filter((model) => !models.includes(model)) : [];
   const noneEnabled = connections.filter((c) => c.enabled).length === 0;
   return (
     <div className="space-y-4">

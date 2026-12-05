@@ -28,12 +28,17 @@ function DefinitionDiff({ change }: { change: ToolChange }) {
   const before = change.previous;
   const after = change.current;
   const fields: { label: string; old: string; current: string }[] = [];
-  const text = (v: unknown) => (v == null ? "" : typeof v === "string" ? v : JSON.stringify(v, null, 2));
+  const text = (v: unknown) =>
+    v == null ? "" : typeof v === "string" ? v : JSON.stringify(v, null, 2);
   if (before || after) {
     fields.push(
       { label: "Name", old: text(before?.name), current: text(after?.name) },
       { label: "Description", old: text(before?.description), current: text(after?.description) },
-      { label: "Input schema", old: text(before?.input_schema), current: text(after?.input_schema) },
+      {
+        label: "Input schema",
+        old: text(before?.input_schema),
+        current: text(after?.input_schema),
+      },
     );
   }
   return (
@@ -44,7 +49,11 @@ function DefinitionDiff({ change }: { change: ToolChange }) {
           <div key={field.label}>
             <div className="text-muted-foreground text-xs font-medium uppercase">
               {field.label}
-              {changed ? <Badge variant="destructive" className="ml-2">changed</Badge> : null}
+              {changed ? (
+                <Badge variant="destructive" className="ml-2">
+                  changed
+                </Badge>
+              ) : null}
             </div>
             <div className="mt-1 grid gap-2 md:grid-cols-2">
               <div className="rounded-md border border-red-200 bg-red-50 p-2 dark:border-red-900/50 dark:bg-red-950/30">

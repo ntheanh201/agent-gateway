@@ -3,7 +3,8 @@ import { DECISION_COLOR, edgeColor, edgeWidth, formatCount } from "./layout";
 
 /** Icon glyph per node kind, drawn as tiny SVG paths (no icon font in SVG). */
 export const KIND_GLYPH: Record<string, string> = {
-  agent: "M8 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm-4 6a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 12 7.5V10H8v4.5H4V7.5Z",
+  agent:
+    "M8 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm-4 6a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 12 7.5V10H8v4.5H4V7.5Z",
   external_agent:
     "M8 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm-4 6a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 12 7.5V10H9.5v4.5h-3V10H4V7.5Zm9-5 2 2-2 2",
   mcp_server: "M2 3h12v3.5H2V3Zm0 5h12v3.5H2V8Zm1 1.7h1.5M3 4.7h1.5",
@@ -52,8 +53,10 @@ function subtitle(node: PlacedNode, toolCount?: number): string {
   const parts: string[] = [];
   if (node.kind === "external_agent") parts.push("External");
   if (node.team) parts.push(node.team);
-  if (node.kind === "mcp_server" && toolCount) parts.push(`${toolCount} tool${toolCount === 1 ? "" : "s"}`);
-  if (parts.length === 0 && node.kind !== "tool" && node.kind !== "agent") parts.push(KIND_LABEL[node.kind] ?? "");
+  if (node.kind === "mcp_server" && toolCount)
+    parts.push(`${toolCount} tool${toolCount === 1 ? "" : "s"}`);
+  if (parts.length === 0 && node.kind !== "tool" && node.kind !== "agent")
+    parts.push(KIND_LABEL[node.kind] ?? "");
   return parts.join(" · ");
 }
 
@@ -106,7 +109,10 @@ export function MapNode({
         strokeDasharray={node.governed ? undefined : "4 3"}
       />
       {tool ? null : <rect x={0} y={8} width={3} height={node.h - 16} rx={1.5} fill={color} />}
-      <g transform={`translate(${tool ? 9 : 12}, ${tool ? 7 : 9}) scale(${tool ? 0.85 : 1})`} fill={color}>
+      <g
+        transform={`translate(${tool ? 9 : 12}, ${tool ? 7 : 9}) scale(${tool ? 0.85 : 1})`}
+        fill={color}
+      >
         <path d={KIND_GLYPH[node.kind] ?? KIND_GLYPH.agent} />
       </g>
       <text
@@ -136,7 +142,9 @@ export function MapNode({
           {expanded ? "▾" : "▸"}
         </text>
       ) : null}
-      {!node.governed ? <title>Declared by an agent owner; calls do not pass through the gateway</title> : null}
+      {!node.governed ? (
+        <title>Declared by an agent owner; calls do not pass through the gateway</title>
+      ) : null}
     </g>
   );
 }
@@ -242,7 +250,15 @@ export function MapLegend() {
       {entries.map(([color, label]) => (
         <span key={label} className="flex items-center gap-1">
           <svg width="18" height="6" aria-hidden>
-            <line x1="0" y1="3" x2="18" y2="3" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
+            <line
+              x1="0"
+              y1="3"
+              x2="18"
+              y2="3"
+              stroke={color}
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
           </svg>
           {label}
         </span>
@@ -264,7 +280,16 @@ export function MapLegend() {
       </span>
       <span className="flex items-center gap-1">
         <svg width="12" height="12" aria-hidden>
-          <rect x={1} y={2} width={10} height={8} rx={2} fill="none" stroke="#a1a1aa" strokeDasharray="2 1.5" />
+          <rect
+            x={1}
+            y={2}
+            width={10}
+            height={8}
+            rx={2}
+            fill="none"
+            stroke="#a1a1aa"
+            strokeDasharray="2 1.5"
+          />
         </svg>
         not governed
       </span>

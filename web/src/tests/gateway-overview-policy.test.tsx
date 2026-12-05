@@ -77,12 +77,15 @@ afterEach(() => {
 describe("gateway overview policy columns", () => {
   it("shows the deciding policy and the would-have audit hits in the event detail", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.startsWith("/api/gateway/events")) return jsonResponse({ events });
-      if (url.startsWith("/api/gateway/stats")) return jsonResponse(stats);
-      return jsonResponse({});
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.startsWith("/api/gateway/events")) return jsonResponse({ events });
+        if (url.startsWith("/api/gateway/stats")) return jsonResponse(stats);
+        return jsonResponse({});
+      }),
+    );
     render(
       <MemoryRouter initialEntries={["/gateway"]}>
         <Routes>

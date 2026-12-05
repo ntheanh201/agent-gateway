@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
-import {
-  ErrorAlert,
-  LoadingState,
-} from "@/components/common/page-header";
+import { ErrorAlert, LoadingState } from "@/components/common/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +12,14 @@ import { CardPreview } from "@/components/agents/external-agent-section";
 import { agentError, agentPath } from "@/components/agents/agent-api";
 import { api } from "@/lib/api";
 import { formatDuration } from "@/components/traces/span-tree";
-import type { Agent, AgentA2a, AgentA2aInput, AgentCallers, TraceList, TraceSummary } from "@/lib/types";
+import type {
+  Agent,
+  AgentA2a,
+  AgentA2aInput,
+  AgentCallers,
+  TraceList,
+  TraceSummary,
+} from "@/lib/types";
 
 const STATUS_VARIANT: Record<string, "secondary" | "outline" | "destructive" | "default"> = {
   active: "secondary",
@@ -38,7 +42,9 @@ export function AgentCardSection({ agent }: { agent: Agent }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {agent.card_error ? <ErrorAlert message={`Last fetch failed: ${agent.card_error}`} /> : null}
+        {agent.card_error ? (
+          <ErrorAlert message={`Last fetch failed: ${agent.card_error}`} />
+        ) : null}
         {card ? (
           <CardPreview card={card} error="" />
         ) : !agent.card_error ? (
@@ -170,7 +176,10 @@ export function A2aSection({ agent }: { agent: Agent }) {
             ) : (
               <ul className="divide-y rounded-md border">
                 {(a2a?.allow ?? []).map((caller) => (
-                  <li key={caller.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                  <li
+                    key={caller.id}
+                    className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+                  >
                     <span className="flex items-center gap-2">
                       <Link to={`/agents/${caller.id}`} className="underline underline-offset-4">
                         {caller.name}
@@ -253,14 +262,17 @@ export function A2aCallsSection({ agent }: { agent: Agent }) {
         {!traces && !error ? <LoadingState label="Loading calls…" /> : null}
         {traces && traces.length === 0 ? (
           <p className="text-muted-foreground text-sm">
-            No A2A calls recorded yet. They appear when callers reach this agent through its
-            gateway URL, or when it calls other agents through the gateway.
+            No A2A calls recorded yet. They appear when callers reach this agent through its gateway
+            URL, or when it calls other agents through the gateway.
           </p>
         ) : null}
         {traces && traces.length > 0 ? (
           <ul className="divide-y rounded-md border">
             {traces.map((trace) => (
-              <li key={trace.trace_id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+              <li
+                key={trace.trace_id}
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+              >
                 <span className="min-w-0 flex-1">
                   <Link
                     to={`/gateway/traces/${trace.trace_id}`}
@@ -273,8 +285,12 @@ export function A2aCallsSection({ agent }: { agent: Agent }) {
                   </span>
                 </span>
                 <span className="flex items-center gap-1">
-                  {trace.blocked > 0 ? <Badge variant="destructive">{trace.blocked} blocked</Badge> : null}
-                  {trace.errors > 0 ? <Badge variant="secondary">{trace.errors} errors</Badge> : null}
+                  {trace.blocked > 0 ? (
+                    <Badge variant="destructive">{trace.blocked} blocked</Badge>
+                  ) : null}
+                  {trace.errors > 0 ? (
+                    <Badge variant="secondary">{trace.errors} errors</Badge>
+                  ) : null}
                   {trace.blocked === 0 && trace.errors === 0 ? (
                     <Badge variant="secondary">ok</Badge>
                   ) : null}

@@ -144,7 +144,9 @@ export function GrantDialog({
         <DialogHeader>
           <DialogTitle>Connect {agent.name}</DialogTitle>
           <DialogDescription>
-            {agent.purpose || agent.description || "This agent will act for you within these limits."}
+            {agent.purpose ||
+              agent.description ||
+              "This agent will act for you within these limits."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">

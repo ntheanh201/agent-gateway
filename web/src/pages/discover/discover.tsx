@@ -95,17 +95,14 @@ export function DiscoverPage() {
   const [cards, setCards] = useState<Record<string, ServerCard | null>>({});
   const requestIdRef = useRef(0);
 
-  const loadCard = useCallback(
-    (result: ArdSearchResult) => {
-      const id = cardIdFromUrl(result.url);
-      if (!id) return;
-      void api
-        .get<ServerCard>(`/api/ard/servers/${id}/card`)
-        .then((card) => setCards((prev) => ({ ...prev, [id]: card })))
-        .catch(() => setCards((prev) => ({ ...prev, [id]: null })));
-    },
-    [],
-  );
+  const loadCard = useCallback((result: ArdSearchResult) => {
+    const id = cardIdFromUrl(result.url);
+    if (!id) return;
+    void api
+      .get<ServerCard>(`/api/ard/servers/${id}/card`)
+      .then((card) => setCards((prev) => ({ ...prev, [id]: card })))
+      .catch(() => setCards((prev) => ({ ...prev, [id]: null })));
+  }, []);
 
   const runSearch = useCallback(
     (text: string) => {
@@ -205,9 +202,9 @@ export function DiscoverPage() {
             const isAgent = result.type === AGENT_CARD_TYPE;
             const agentId = isAgent ? agentIdFromUrl(result.url) : null;
             const description = isAgent
-              ? (result.description || "No description provided.")
+              ? result.description || "No description provided."
               : card !== undefined && card !== null
-                ? (card.description || "No description provided.")
+                ? card.description || "No description provided."
                 : null;
             const capabilities = isAgent
               ? (result.capabilities ?? [])
@@ -220,11 +217,17 @@ export function DiscoverPage() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-start gap-3">
                       <div className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
-                        {isAgent ? <BotIcon className="size-5" /> : <ServerIcon className="size-5" />}
+                        {isAgent ? (
+                          <BotIcon className="size-5" />
+                        ) : (
+                          <ServerIcon className="size-5" />
+                        )}
                       </div>
                       <div>
                         <p className="font-medium">{result.displayName}</p>
-                        <p className="text-muted-foreground text-xs break-all">{result.identifier}</p>
+                        <p className="text-muted-foreground text-xs break-all">
+                          {result.identifier}
+                        </p>
                       </div>
                     </div>
                     <Badge variant="secondary">
@@ -246,7 +249,10 @@ export function DiscoverPage() {
                     </div>
                   ) : null}
 
-                  {!isAgent && card !== undefined && card !== null && card.representative_queries.length > 0 ? (
+                  {!isAgent &&
+                  card !== undefined &&
+                  card !== null &&
+                  card.representative_queries.length > 0 ? (
                     <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
                       {card.representative_queries.slice(0, 3).map((q) => (
                         <li key={q}>{q}</li>

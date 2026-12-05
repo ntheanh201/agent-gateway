@@ -48,7 +48,14 @@ interface FormState {
 }
 
 function emptyForm(): FormState {
-  return { name: "", provider: "litellm", base_url: "", public_base_url: "", master_key: "", default_team: "" };
+  return {
+    name: "",
+    provider: "litellm",
+    base_url: "",
+    public_base_url: "",
+    master_key: "",
+    default_team: "",
+  };
 }
 
 function formFrom(c: AigwConnection): FormState {
@@ -253,7 +260,10 @@ export function AigwConnectionsPage() {
                     <div className="flex items-center gap-2 font-medium">
                       {c.name}
                       {c.source === "env" ? (
-                        <Badge variant="outline" title="Declared by server environment variables; only enabled can change.">
+                        <Badge
+                          variant="outline"
+                          title="Declared by server environment variables; only enabled can change."
+                        >
                           <Lock aria-hidden />
                           from server env
                         </Badge>
@@ -282,52 +292,62 @@ export function AigwConnectionsPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
-                      <Button variant="outline" size="sm" disabled={busy} onClick={() => void test(c.id)}>
-                        Test
-                      </Button>
-                      {isAdmin ? (
-                      <>
                       <Button
                         variant="outline"
                         size="sm"
                         disabled={busy}
-                        onClick={() => void rotateToken(c)}
+                        onClick={() => void test(c.id)}
                       >
-                        <RotateCcw />
-                        Rotate introspect token
+                        Test
                       </Button>
-                      {c.source === "env" ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void toggleEnabled(c)}
-                        >
-                          {c.enabled ? "Disable" : "Enable"}
-                        </Button>
-                      ) : (
+                      {isAdmin ? (
                         <>
-                          <Button variant="outline" size="sm" disabled={busy} onClick={() => openEdit(c)}>
-                            <Pencil />
-                            Edit
-                          </Button>
                           <Button
                             variant="outline"
                             size="sm"
-                            disabled={busy || c.agents_count > 0}
-                            title={
-                              c.agents_count > 0
-                                ? "Agents still use this connection. Move them first."
-                                : undefined
-                            }
-                            onClick={() => setDeleting(c)}
+                            disabled={busy}
+                            onClick={() => void rotateToken(c)}
                           >
-                            <Trash2 />
-                            Delete
+                            <RotateCcw />
+                            Rotate introspect token
                           </Button>
+                          {c.source === "env" ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => void toggleEnabled(c)}
+                            >
+                              {c.enabled ? "Disable" : "Enable"}
+                            </Button>
+                          ) : (
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => openEdit(c)}
+                              >
+                                <Pencil />
+                                Edit
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={busy || c.agents_count > 0}
+                                title={
+                                  c.agents_count > 0
+                                    ? "Agents still use this connection. Move them first."
+                                    : undefined
+                                }
+                                onClick={() => setDeleting(c)}
+                              >
+                                <Trash2 />
+                                Delete
+                              </Button>
+                            </>
+                          )}
                         </>
-                      )}
-                      </>
                       ) : null}
                     </div>
                   </TableCell>
@@ -386,90 +406,92 @@ export function AigwConnectionsPage() {
           <DialogContent className="max-w-lg">
             <DialogHeader>
               <DialogTitle>
-                {editing === "new" ? "New AIGW connection" : `Edit ${(editing as AigwConnection).name}`}
+                {editing === "new"
+                  ? "New AIGW connection"
+                  : `Edit ${(editing as AigwConnection).name}`}
               </DialogTitle>
               <DialogDescription>
                 The master key is stored encrypted and never shown again. The connection is tested
                 before it is saved.
               </DialogDescription>
             </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="aigw-name">Name</Label>
-              <Input
-                id="aigw-name"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="AIGW primary"
-              />
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="aigw-name">Name</Label>
+                <Input
+                  id="aigw-name"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="AIGW primary"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="aigw-provider">Provider</Label>
+                <Select
+                  id="aigw-provider"
+                  value={form.provider}
+                  onChange={(e) => setForm({ ...form, provider: e.target.value })}
+                >
+                  {PROVIDERS.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="aigw-base-url">Admin API base URL</Label>
+                <Input
+                  id="aigw-base-url"
+                  value={form.base_url}
+                  onChange={(e) => setForm({ ...form, base_url: e.target.value })}
+                  placeholder="http://127.0.0.1:8823"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="aigw-public-url">Public base URL (what agents call)</Label>
+                <Input
+                  id="aigw-public-url"
+                  value={form.public_base_url}
+                  onChange={(e) => setForm({ ...form, public_base_url: e.target.value })}
+                  placeholder="Same as the admin URL if unsure"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="aigw-master-key">
+                  Master key {editing !== "new" ? "(empty = keep current)" : ""}
+                </Label>
+                <Input
+                  id="aigw-master-key"
+                  type="password"
+                  autoComplete="new-password"
+                  value={form.master_key}
+                  onChange={(e) => setForm({ ...form, master_key: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="aigw-team">Default team (optional)</Label>
+                <Input
+                  id="aigw-team"
+                  value={form.default_team}
+                  onChange={(e) => setForm({ ...form, default_team: e.target.value })}
+                />
+              </div>
+              {editing && editing !== "new" && editing.source === "env" ? (
+                <p className="text-muted-foreground text-xs">
+                  This connection comes from server environment variables: only the master key can
+                  be replaced here.
+                </p>
+              ) : null}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="aigw-provider">Provider</Label>
-              <Select
-                id="aigw-provider"
-                value={form.provider}
-                onChange={(e) => setForm({ ...form, provider: e.target.value })}
-              >
-                {PROVIDERS.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="aigw-base-url">Admin API base URL</Label>
-              <Input
-                id="aigw-base-url"
-                value={form.base_url}
-                onChange={(e) => setForm({ ...form, base_url: e.target.value })}
-                placeholder="http://127.0.0.1:8823"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="aigw-public-url">Public base URL (what agents call)</Label>
-              <Input
-                id="aigw-public-url"
-                value={form.public_base_url}
-                onChange={(e) => setForm({ ...form, public_base_url: e.target.value })}
-                placeholder="Same as the admin URL if unsure"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="aigw-master-key">
-                Master key {editing !== "new" ? "(empty = keep current)" : ""}
-              </Label>
-              <Input
-                id="aigw-master-key"
-                type="password"
-                autoComplete="new-password"
-                value={form.master_key}
-                onChange={(e) => setForm({ ...form, master_key: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="aigw-team">Default team (optional)</Label>
-              <Input
-                id="aigw-team"
-                value={form.default_team}
-                onChange={(e) => setForm({ ...form, default_team: e.target.value })}
-              />
-            </div>
-            {editing && editing !== "new" && editing.source === "env" ? (
-              <p className="text-muted-foreground text-xs">
-                This connection comes from server environment variables: only the master key can
-                be replaced here.
-              </p>
-            ) : null}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)} disabled={busy}>
-              Cancel
-            </Button>
-            <Button onClick={() => void save()} disabled={busy}>
-              {busy ? "Saving…" : "Save connection"}
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditing(null)} disabled={busy}>
+                Cancel
+              </Button>
+              <Button onClick={() => void save()} disabled={busy}>
+                {busy ? "Saving…" : "Save connection"}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       ) : null}
@@ -492,8 +514,8 @@ export function AigwConnectionsPage() {
             <DialogHeader>
               <DialogTitle>Introspect token</DialogTitle>
               <DialogDescription>
-                Give this token to the AI Gateway so it can validate agent keys. It is shown
-                only once.
+                Give this token to the AI Gateway so it can validate agent keys. It is shown only
+                once.
               </DialogDescription>
             </DialogHeader>
             <CopyBox label="Token value" value={issuedToken} />

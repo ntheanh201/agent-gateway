@@ -10,13 +10,7 @@ import AgentNewPage from "@/pages/agents/new";
 import AgentDetailPage from "@/pages/agents/detail";
 import { layoutMap, edgeWidth, worstDecision } from "@/components/map/layout";
 import { buildSpanTree, flattenSpanTree } from "@/components/traces/span-tree";
-import type {
-  Agent,
-  GatewayGraph,
-  GatewayTrace,
-  TraceList,
-  AgentA2a,
-} from "@/lib/types";
+import type { Agent, GatewayGraph, GatewayTrace, TraceList, AgentA2a } from "@/lib/types";
 
 vi.mock("@/contexts/rbac", () => ({
   CAPABILITIES: { MANAGE_REGISTRY: "manage-registry" },
@@ -363,7 +357,9 @@ const externalAgent: Agent = {
       { url: "http://127.0.0.1:8831", protocolBinding: "JSONRPC", protocolVersion: "1.0" },
     ],
     capabilities: { streaming: true },
-    skills: [{ id: "capacity", name: "Capacity questions", description: "Answers metric capacity" }],
+    skills: [
+      { id: "capacity", name: "Capacity questions", description: "Answers metric capacity" },
+    ],
   },
   card_fetched_at: new Date().toISOString(),
   card_error: null,
@@ -496,7 +492,9 @@ describe("gateway map page", () => {
     await user.click(screen.getByTestId(`map-edge-${graph.edges[0].id}`));
     const panel = await screen.findByTestId("map-side-panel");
     expect(
-      within(panel).getByText((_, element) => element?.textContent === "Night Triage → Capacity Planner"),
+      within(panel).getByText(
+        (_, element) => element?.textContent === "Night Triage → Capacity Planner",
+      ),
     ).toBeInTheDocument();
     expect(within(panel).getByText("blocked")).toBeInTheDocument();
     expect(within(panel).getByRole("link", { name: "View traces" })).toHaveAttribute(
@@ -726,9 +724,7 @@ describe("external agent detail", () => {
     const picker = await screen.findByLabelText("Add a caller");
     await user.selectOptions(picker, "33333333-3333-3333-3333-333333333333");
 
-    const put = fetchMock.calls.find(
-      ([method, url]) => method === "PUT" && url.endsWith("/a2a"),
-    );
+    const put = fetchMock.calls.find(([method, url]) => method === "PUT" && url.endsWith("/a2a"));
     expect(put).toBeTruthy();
     const putBody = put?.[2] as { allow?: string[] } | undefined; // the form built this body
     expect(putBody?.allow).toContain("33333333-3333-3333-3333-333333333333");

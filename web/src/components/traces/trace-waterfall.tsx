@@ -54,7 +54,10 @@ function SpanRow({
           <span aria-hidden className="w-3 text-center text-xs">
             {SPAN_KIND_GLYPH[span.kind] ?? "•"}
           </span>
-          <span className="truncate text-xs font-medium" title={`${SPAN_KIND_LABEL[span.kind]}: ${span.name}`}>
+          <span
+            className="truncate text-xs font-medium"
+            title={`${SPAN_KIND_LABEL[span.kind]}: ${span.name}`}
+          >
             {span.name || SPAN_KIND_LABEL[span.kind] || span.kind}
           </span>
         </div>
@@ -125,10 +128,11 @@ export function TraceWaterfall({
 }) {
   const rows = useRows(trace.spans);
   const origin = traceOrigin(trace.spans);
-  const total = Math.max(
-    ...trace.spans.map((s) => new Date(s.started_at).getTime() + s.duration_ms),
-    origin + 1,
-  ) - origin;
+  const total =
+    Math.max(
+      ...trace.spans.map((s) => new Date(s.started_at).getTime() + s.duration_ms),
+      origin + 1,
+    ) - origin;
   return (
     <div className="border-border overflow-x-auto rounded-md border" data-testid="trace-waterfall">
       <table className="w-full min-w-[720px] border-collapse text-sm">

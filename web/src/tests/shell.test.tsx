@@ -106,7 +106,9 @@ describe("sidebar capability filtering", () => {
           <AppSidebar collapsed={false} />
         </MemoryRouter>,
       );
-      const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
+      const current = screen
+        .getAllByRole("link")
+        .filter((a) => a.getAttribute("aria-current") === "page");
       expect(current.map((a) => a.textContent)).toEqual([expect.stringContaining(expected)]);
       unmount();
     }

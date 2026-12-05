@@ -83,12 +83,23 @@ export interface LayoutOptions {
 
 const serverIdOf = (tool: GraphNode) => `server:${String(tool.meta?.server ?? "")}`;
 
-export function layoutMap(nodes: GraphNode[], edges: GraphEdge[], options: LayoutOptions = {}): MapLayout {
+export function layoutMap(
+  nodes: GraphNode[],
+  edges: GraphEdge[],
+  options: LayoutOptions = {},
+): MapLayout {
   const byId = new Map<string, PlacedNode>();
   for (const node of nodes) {
     const column = columnOf(node.kind);
     const tool = node.kind === "tool";
-    byId.set(node.id, { ...node, x: 0, y: 0, column, w: tool ? NODE_W - TOOL_INDENT : NODE_W, h: tool ? TOOL_H : NODE_H });
+    byId.set(node.id, {
+      ...node,
+      x: 0,
+      y: 0,
+      column,
+      w: tool ? NODE_W - TOOL_INDENT : NODE_W,
+      h: tool ? TOOL_H : NODE_H,
+    });
   }
   const usable = edges.filter((e) => byId.has(e.source) && byId.has(e.target));
 
@@ -154,7 +165,9 @@ export function layoutMap(nodes: GraphNode[], edges: GraphEdge[], options: Layou
     return weight > 0 ? sum / weight : null;
   };
   const sortColumn = (c: number, from: Set<number>) => {
-    const current = new Map(columns[c].map((n, i) => [n.id, i / Math.max(1, columns[c].length - 1)]));
+    const current = new Map(
+      columns[c].map((n, i) => [n.id, i / Math.max(1, columns[c].length - 1)]),
+    );
     const key = (n: PlacedNode) => barycentre(n, from) ?? current.get(n.id) ?? 0;
     const lastKind = (n: PlacedNode) => (n.kind === "llm_endpoint" ? 1 : 0);
     columns[c].sort((a, b) => lastKind(a) - lastKind(b) || key(a) - key(b));
@@ -174,7 +187,10 @@ export function layoutMap(nodes: GraphNode[], edges: GraphEdge[], options: Layou
   const gap = Math.max(MIN_COLUMN_GAP, (target - LEFT - RIGHT - NODE_W * present.length) / span);
   const columnX = new Map<number, number>();
   present.forEach((c, i) => columnX.set(c, LEFT + i * (NODE_W + gap)));
-  const width = Math.max(target, LEFT + present.length * NODE_W + (present.length - 1) * gap + RIGHT);
+  const width = Math.max(
+    target,
+    LEFT + present.length * NODE_W + (present.length - 1) * gap + RIGHT,
+  );
 
   // Y: the agent column stacks; later columns sit near what they connect to, without overlaps.
   let height = TOP;
@@ -233,10 +249,13 @@ export function layoutMap(nodes: GraphNode[], edges: GraphEdge[], options: Layou
   for (const [id, list] of ports) {
     const node = byId.get(id) as PlacedNode;
     for (const side of ["left", "right"] as Side[]) {
-      const mine = list.filter((p) => p.side === side).sort((a, b) => centre(a.other) - centre(b.other));
+      const mine = list
+        .filter((p) => p.side === side)
+        .sort((a, b) => centre(a.other) - centre(b.other));
       const room = node.h - 2 * PORT_PAD;
       mine.forEach((p, i) => {
-        const y = mine.length === 1 ? centre(node) : node.y + PORT_PAD + (room * i) / (mine.length - 1);
+        const y =
+          mine.length === 1 ? centre(node) : node.y + PORT_PAD + (room * i) / (mine.length - 1);
         portY.set(`${p.edge.id}|${id}`, y);
       });
     }

@@ -34,12 +34,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { humanize, parseError } from "@/lib/utils";
-import type {
-  OpenApiPreview,
-  OpenApiServer,
-  OpenApiServerInput,
-  OpenApiTool,
-} from "@/lib/types";
+import type { OpenApiPreview, OpenApiServer, OpenApiServerInput, OpenApiTool } from "@/lib/types";
 
 type AuthType = "none" | "bearer" | "header" | "basic";
 
@@ -203,7 +198,9 @@ export default function OpenApiServersPage() {
   async function openDetail(server: OpenApiServer) {
     setError("");
     try {
-      setDetail(await api.get<OpenApiServer>(`/api/openapi-servers/${encodeURIComponent(server.id)}`));
+      setDetail(
+        await api.get<OpenApiServer>(`/api/openapi-servers/${encodeURIComponent(server.id)}`),
+      );
     } catch (err) {
       setError(parseError(err));
     }
@@ -287,7 +284,10 @@ export default function OpenApiServersPage() {
                         </p>
                       ) : null}
                     </TableCell>
-                    <TableCell className="max-w-48 truncate text-xs" title={s.base_url ?? undefined}>
+                    <TableCell
+                      className="max-w-48 truncate text-xs"
+                      title={s.base_url ?? undefined}
+                    >
                       {s.base_url ?? "—"}
                     </TableCell>
                     <TableCell>
@@ -402,9 +402,7 @@ export default function OpenApiServersPage() {
                   <Select
                     id="oas-auth"
                     value={form.auth_type}
-                    onChange={(e) =>
-                      setForm({ ...form, auth_type: e.target.value as AuthType })
-                    }
+                    onChange={(e) => setForm({ ...form, auth_type: e.target.value as AuthType })}
                   >
                     <option value="none">None</option>
                     <option value="bearer">Bearer token</option>
@@ -554,7 +552,10 @@ export function ToolRiskTable({ tools }: { tools: OpenApiTool[] }) {
             <TableCell>
               <RiskBadge risk={tool.risk} />
             </TableCell>
-            <TableCell className="text-muted-foreground max-w-56 truncate text-xs" title={tool.description}>
+            <TableCell
+              className="text-muted-foreground max-w-56 truncate text-xs"
+              title={tool.description}
+            >
               {tool.description || "—"}
             </TableCell>
           </TableRow>

@@ -230,9 +230,7 @@ export default function GuardrailsPage() {
   function togglePhase(phase: GuardrailPhase) {
     setForm((f) => ({
       ...f,
-      phases: f.phases.includes(phase)
-        ? f.phases.filter((p) => p !== phase)
-        : [...f.phases, phase],
+      phases: f.phases.includes(phase) ? f.phases.filter((p) => p !== phase) : [...f.phases, phase],
     }));
   }
 
@@ -346,7 +344,9 @@ export default function GuardrailsPage() {
                       <ProviderBadges provider={p} />
                     </TableCell>
                     <TableCell className="text-sm">{humanize(p.action)}</TableCell>
-                    <TableCell className="text-sm">{p.fail_mode === "closed" ? "fail closed" : "fail open"}</TableCell>
+                    <TableCell className="text-sm">
+                      {p.fail_mode === "closed" ? "fail closed" : "fail open"}
+                    </TableCell>
                     <TableCell className="text-right">
                       {isAdmin ? (
                         <div className="flex justify-end gap-1">
@@ -494,7 +494,10 @@ export default function GuardrailsPage() {
                     id="gp-fail"
                     value={form.fail_mode}
                     onChange={(e) =>
-                      setForm({ ...form, fail_mode: e.target.value as GuardrailProvider["fail_mode"] })
+                      setForm({
+                        ...form,
+                        fail_mode: e.target.value as GuardrailProvider["fail_mode"],
+                      })
                     }
                   >
                     <option value="open">Fail open (let it pass)</option>

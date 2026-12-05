@@ -107,7 +107,8 @@ describe("Agent form audience", () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = init?.method ?? "GET";
-      if (url === "/api/profiles") return jsonResponse({ profiles: [{ id: "profile-1", name: "Ops" }] });
+      if (url === "/api/profiles")
+        return jsonResponse({ profiles: [{ id: "profile-1", name: "Ops" }] });
       if (url === "/api/profiles/profile-1") {
         return jsonResponse({
           profile: {
@@ -156,7 +157,8 @@ describe("Agent form audience", () => {
   it("defaults to Only me with its explanation and disables discoverable", async () => {
     const user = userEvent.setup();
     stubFetch((_method, url) => {
-      if (url === "/api/profiles") return jsonResponse({ profiles: [{ id: "profile-1", name: "Ops" }] });
+      if (url === "/api/profiles")
+        return jsonResponse({ profiles: [{ id: "profile-1", name: "Ops" }] });
       return jsonResponse({});
     });
 

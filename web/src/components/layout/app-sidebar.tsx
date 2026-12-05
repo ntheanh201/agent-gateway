@@ -441,7 +441,9 @@ const ALL_MATCHES = [
  * entry (/gateway/traces): only the longest matching entry is active.
  */
 function isShadowed(pathname: string, match: string): boolean {
-  return ALL_MATCHES.some((m) => m.length > match.length && m.startsWith(match) && matchesRoute(pathname, m));
+  return ALL_MATCHES.some(
+    (m) => m.length > match.length && m.startsWith(match) && matchesRoute(pathname, m),
+  );
 }
 
 function SidebarLink({

@@ -166,7 +166,10 @@ export default function TraceListPage() {
                       <TableCell className="text-sm">
                         {trace.root.name || trace.root.kind}
                       </TableCell>
-                      <TableCell className="text-muted-foreground max-w-56 truncate text-sm" title={trace.agents.join(", ")}>
+                      <TableCell
+                        className="text-muted-foreground max-w-56 truncate text-sm"
+                        title={trace.agents.join(", ")}
+                      >
                         {trace.agents.join(", ") || "—"}
                       </TableCell>
                       <TableCell className="text-right text-sm tabular-nums">

@@ -552,12 +552,15 @@ export default function ServersRegisterPage() {
       const formData = new FormData();
       formData.append("name", name.trim());
       formData.append("description", description);
-      formData.append("representative_queries", JSON.stringify(
-        representativeQueries
-          .split("\n")
-          .map((line) => line.trim())
-          .filter(Boolean),
-      ));
+      formData.append(
+        "representative_queries",
+        JSON.stringify(
+          representativeQueries
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean),
+        ),
+      );
       formData.append("endpoint", remoteUrl.trim());
       formData.append("transport", "http");
       formData.append("auth_type", authType);
@@ -786,8 +789,8 @@ export default function ServersRegisterPage() {
                 onChange={(event) => setRepresentativeQueries(event.target.value)}
               />
               <p className="text-muted-foreground text-sm">
-                One example question per line. These help agents find your server when searching
-                for what it can do.
+                One example question per line. These help agents find your server when searching for
+                what it can do.
               </p>
             </div>
 

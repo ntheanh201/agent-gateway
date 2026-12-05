@@ -88,7 +88,12 @@ const testResult: PolicyTestResult = {
     reason: "denied by policy no-restarts",
     matched: [{ policy_id: "p1", policy_name: "no-restarts", effect: "deny", scope: "global" }],
     audit_only: [
-      { policy_id: "p2", policy_name: "dry-run-delete", effect: "require_approval", scope: "server" },
+      {
+        policy_id: "p2",
+        policy_name: "dry-run-delete",
+        effect: "require_approval",
+        scope: "server",
+      },
     ],
   },
   default: "legacy",
@@ -113,30 +118,36 @@ function renderPage() {
 
 describe("policies page", () => {
   it("lists policies with scope, effect and log-only marker", async () => {
-    vi.stubGlobal("fetch", stubFetch((method, url) => {
-      if (method === "GET" && url.startsWith("/api/policies")) return list;
-      if (method === "GET" && url.startsWith("/api/agents")) return { agents: [] };
-      return {};
-    }));
+    vi.stubGlobal(
+      "fetch",
+      stubFetch((method, url) => {
+        if (method === "GET" && url.startsWith("/api/policies")) return list;
+        if (method === "GET" && url.startsWith("/api/agents")) return { agents: [] };
+        return {};
+      }),
+    );
     renderPage();
     await waitFor(() => expect(screen.getByTestId("policy-row-no-restarts")).toBeInTheDocument());
     expect(screen.getByText("Global")).toBeInTheDocument();
-    expect(screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === "Server: ops")).toBeInTheDocument(); // scope name of the server policy
+    expect(
+      screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === "Server: ops"),
+    ).toBeInTheDocument(); // scope name of the server policy
     expect(screen.getByText("log only")).toBeInTheDocument();
     expect(screen.getByText("managed")).toBeInTheDocument(); // cannot-edit marker
   });
 
   it("shows the default-deny warning when the setting is deny", async () => {
-    vi.stubGlobal("fetch", stubFetch((method, url) => {
-      if (method === "GET" && url.startsWith("/api/policies"))
-        return { ...list, default: "deny" };
-      if (method === "GET" && url.startsWith("/api/agents")) return { agents: [] };
-      return {};
-    }));
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent(/default deny is on/i),
+    vi.stubGlobal(
+      "fetch",
+      stubFetch((method, url) => {
+        if (method === "GET" && url.startsWith("/api/policies"))
+          return { ...list, default: "deny" };
+        if (method === "GET" && url.startsWith("/api/agents")) return { agents: [] };
+        return {};
+      }),
     );
+    renderPage();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/default deny is on/i));
   });
 
   it("saves a new policy with a CEL condition", async () => {
@@ -150,10 +161,12 @@ describe("policies page", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     renderPage();
-    await waitFor(() => expect(screen.getByRole("button", { name: /new policy/i })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /new policy/i })).toBeInTheDocument(),
+    );
     await user.click(screen.getByRole("button", { name: /new policy/i }));
     await user.type(screen.getByLabelText("Name"), "block-export");
-    await user.type(screen.getByLabelText(/condition/i), "args.table == \"users\"");
+    await user.type(screen.getByLabelText(/condition/i), 'args.table == "users"');
     await user.click(screen.getByRole("button", { name: /save policy/i }));
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(
@@ -166,39 +179,50 @@ describe("policies page", () => {
 
   it("surfaces the inline CEL compile error from the API", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal("fetch", stubFetch((method, url, body) => {
-      if (method === "GET" && url.startsWith("/api/policies")) return list;
-      if (method === "GET" && url.startsWith("/api/agents")) return { agents: [] };
-      if (method === "POST" && url === "/api/policies") {
-        return jsonResponse(
-          { error: "invalid_condition", message: "undeclared reference to 'args2'", line: 1, column: 1 },
-          400,
-        );
-      }
-      if (method === "POST" && url === "/api/policies/test" && body) return testResult;
-      return {};
-    }));
+    vi.stubGlobal(
+      "fetch",
+      stubFetch((method, url, body) => {
+        if (method === "GET" && url.startsWith("/api/policies")) return list;
+        if (method === "GET" && url.startsWith("/api/agents")) return { agents: [] };
+        if (method === "POST" && url === "/api/policies") {
+          return jsonResponse(
+            {
+              error: "invalid_condition",
+              message: "undeclared reference to 'args2'",
+              line: 1,
+              column: 1,
+            },
+            400,
+          );
+        }
+        if (method === "POST" && url === "/api/policies/test" && body) return testResult;
+        return {};
+      }),
+    );
     renderPage();
-    await waitFor(() => expect(screen.getByRole("button", { name: /new policy/i })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /new policy/i })).toBeInTheDocument(),
+    );
     await user.click(screen.getByRole("button", { name: /new policy/i }));
     await user.type(screen.getByLabelText("Name"), "broken");
     await user.type(screen.getByLabelText(/condition/i), "args2.x == 1");
     await user.click(screen.getByRole("button", { name: /save policy/i }));
-    await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent(/does not compile/),
-    );
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/does not compile/));
     expect(screen.getByRole("alert")).toHaveTextContent(/undeclared reference/);
   });
 
   it("runs the dry-run panel and shows matched and would-have policies", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal("fetch", stubFetch((method, url) => {
-      if (method === "GET" && url.startsWith("/api/policies")) return list;
-      if (method === "GET" && url.startsWith("/api/agents"))
-        return { agents: [{ id: "a1", name: "Triage" }] };
-      if (method === "POST" && url === "/api/policies/test") return testResult;
-      return {};
-    }));
+    vi.stubGlobal(
+      "fetch",
+      stubFetch((method, url) => {
+        if (method === "GET" && url.startsWith("/api/policies")) return list;
+        if (method === "GET" && url.startsWith("/api/agents"))
+          return { agents: [{ id: "a1", name: "Triage" }] };
+        if (method === "POST" && url === "/api/policies/test") return testResult;
+        return {};
+      }),
+    );
     renderPage();
     await waitFor(() => expect(screen.getByTestId("policy-test-panel")).toBeInTheDocument());
     await user.type(screen.getByLabelText("Tool"), "ops_restart_service");
@@ -228,7 +252,13 @@ describe("policies page", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     renderPage();
-    await waitFor(() => expect(screen.getByLabelText("Legacy: risk rules decide (reads run, writes and destructive tools need approval)")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText(
+          "Legacy: risk rules decide (reads run, writes and destructive tools need approval)",
+        ),
+      ).toBeInTheDocument(),
+    );
     await user.click(screen.getByLabelText("Default deny: a call must match an allow policy"));
     await waitFor(() => {
       const alerts = screen.getAllByRole("alert");

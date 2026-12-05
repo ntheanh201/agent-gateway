@@ -307,8 +307,7 @@ export function ExternalAgentSection({
                 onChange={(e) => set("endpointUrl", e.target.value)}
               />
               <p className="text-muted-foreground text-xs">
-                The base URL the gateway forwards A2A calls to; the card is read from
-                {" "}
+                The base URL the gateway forwards A2A calls to; the card is read from{" "}
                 <code>&lt;endpoint&gt;/.well-known/agent-card.json</code> unless a card URL is set.
               </p>
             </div>
@@ -351,7 +350,9 @@ export function ExternalAgentSection({
               <Input
                 id="agent-upstream-token"
                 type="password"
-                placeholder={agent?.upstream_auth?.type === "bearer" ? "A token is stored" : "None stored"}
+                placeholder={
+                  agent?.upstream_auth?.type === "bearer" ? "A token is stored" : "None stored"
+                }
                 value={values.upstreamToken}
                 onChange={(e) => set("upstreamToken", e.target.value)}
               />

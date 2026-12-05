@@ -115,7 +115,12 @@ describe("Grants page", () => {
         granted = true;
         return { id: "grant-2", ...((body as object) ?? {}) };
       }
-      if (url === "/api/grants") return { grants: granted ? [{ ...grant, id: "grant-2", agent_id: "agent-2", agent_name: "Field Reporter" }] : [] };
+      if (url === "/api/grants")
+        return {
+          grants: granted
+            ? [{ ...grant, id: "grant-2", agent_id: "agent-2", agent_name: "Field Reporter" }]
+            : [],
+        };
       if (url === "/api/grants/agents") return { agents: [grantable] };
       if (url === "/api/links") return { links: [] };
       if (url === "/api/profiles") {
@@ -177,7 +182,8 @@ describe("Grants page", () => {
         granted = true;
         return { id: "grant-2", ...((body as object) ?? {}) };
       }
-      if (url === "/api/grants") return { grants: granted ? [{ ...grant, agent_id: "agent-2" }] : [] };
+      if (url === "/api/grants")
+        return { grants: granted ? [{ ...grant, agent_id: "agent-2" }] : [] };
       if (url === "/api/grants/agents") return { agents: [restricted] };
       if (url === "/api/links") return { links: [] };
       if (url === "/api/profiles") return { profiles: [{ id: "profile-1", name: "My Ops" }] };

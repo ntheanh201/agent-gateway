@@ -49,10 +49,7 @@ function formatUsd(value: number, decimals = 2): string {
   return value.toFixed(Math.max(decimals, Math.min(5, extra)));
 }
 
-const KEY_STATE_VARIANT: Record<
-  string,
-  "secondary" | "outline" | "destructive" | "default"
-> = {
+const KEY_STATE_VARIANT: Record<string, "secondary" | "outline" | "destructive" | "default"> = {
   active: "secondary",
   blocked: "outline",
   deleted: "outline",
@@ -164,7 +161,8 @@ export function LlmAccessCard({
     connections !== null && enabledConnections.length === 0
       ? "The AI Gateway is not connected: no enabled AIGW connection."
       : null;
-  const blockReason = llm && disabledReason === null ? issueBlockReason(llm, agent, enabledConnections) : null;
+  const blockReason =
+    llm && disabledReason === null ? issueBlockReason(llm, agent, enabledConnections) : null;
   const hasKey = Boolean(llm?.key);
   const connection = (connections ?? []).find((c) => c.id === llm?.connection_id) ?? null;
   const usage = llm?.usage ?? {
@@ -175,20 +173,15 @@ export function LlmAccessCard({
   };
   const spend = usage.spend_period_usd ?? 0;
   const budget = llm?.budget_usd ?? null;
-  const budgetRatio =
-    budget && budget > 0
-      ? Math.min(1, spend / budget)
-      : spend > 0
-        ? 1
-        : 0;
+  const budgetRatio = budget && budget > 0 ? Math.min(1, spend / budget) : spend > 0 ? 1 : 0;
 
   return (
     <Card data-testid="llm-access-card">
       <CardHeader>
         <CardTitle>LLM access (AIGW)</CardTitle>
         <CardDescription>
-          One key for the language models this agent may call, with its own budget and rate
-          limits, tracked next to its tool calls.
+          One key for the language models this agent may call, with its own budget and rate limits,
+          tracked next to its tool calls.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -202,7 +195,9 @@ export function LlmAccessCard({
               {llm.key ? (
                 <>
                   <Badge variant={KEY_STATE_VARIANT[llm.key.state] ?? "outline"}>
-                    {llm.key.state === "error" ? "Error" : llm.key.state.charAt(0).toUpperCase() + llm.key.state.slice(1)}
+                    {llm.key.state === "error"
+                      ? "Error"
+                      : llm.key.state.charAt(0).toUpperCase() + llm.key.state.slice(1)}
                   </Badge>
                   <code className="text-xs">{llm.key.prefix}…</code>
                   {llm.key.last_error ? (
@@ -218,14 +213,14 @@ export function LlmAccessCard({
                 </Badge>
               ) : null}
               <span className="text-muted-foreground text-xs">
-                {llm.key?.synced_at ? `Synced ${formatDateTime(llm.key.synced_at)}` : "Not synced yet"}
+                {llm.key?.synced_at
+                  ? `Synced ${formatDateTime(llm.key.synced_at)}`
+                  : "Not synced yet"}
               </span>
             </div>
 
             {llm.key?.state === "error" && llm.key.last_error ? (
-              <p className="text-destructive text-xs">
-                Last error: {llm.key.last_error}
-              </p>
+              <p className="text-destructive text-xs">Last error: {llm.key.last_error}</p>
             ) : null}
 
             <div className="grid gap-4 text-sm sm:grid-cols-2">
@@ -264,7 +259,8 @@ export function LlmAccessCard({
                         ${formatUsd(spend, 4)} of ${formatUsd(budget)}
                       </span>
                       <span className="text-muted-foreground">
-                        resets {llm.key?.budget_reset_at ? formatDateTime(llm.key.budget_reset_at) : "—"}
+                        resets{" "}
+                        {llm.key?.budget_reset_at ? formatDateTime(llm.key.budget_reset_at) : "—"}
                       </span>
                     </div>
                     <div
@@ -294,9 +290,8 @@ export function LlmAccessCard({
               <div>
                 <div className="text-muted-foreground text-xs font-medium uppercase">Today</div>
                 <p className="mt-1 tabular-nums">
-                  {usage.requests_today} requests ·{" "}
-                  {(usage.tokens_today ?? 0).toLocaleString()} tokens · $
-                  {(usage.spend_today_usd ?? 0).toFixed(4)}
+                  {usage.requests_today} requests · {(usage.tokens_today ?? 0).toLocaleString()}{" "}
+                  tokens · ${(usage.spend_today_usd ?? 0).toFixed(4)}
                 </p>
               </div>
             </div>
@@ -346,8 +341,8 @@ export function LlmAccessCard({
                 </div>
                 <p className="text-muted-foreground text-xs">
                   Widening budget, rate limits or models on an active agent sends it back for
-                  approval, like raising the maximum risk. Changing the connection deletes the
-                  key in the old gateway.
+                  approval, like raising the maximum risk. Changing the connection deletes the key
+                  in the old gateway.
                 </p>
               </>
             ) : (

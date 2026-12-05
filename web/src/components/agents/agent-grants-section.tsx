@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
-import {
-  ErrorAlert,
-  LoadingState,
-} from "@/components/common/page-header";
+import { ErrorAlert, LoadingState } from "@/components/common/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,7 +49,9 @@ export function AgentGrantsSection({ agent }: { agent: Agent }) {
       <CardContent className="space-y-3">
         {error ? <ErrorAlert message={error} /> : null}
         {!grants ? (
-          !error ? <LoadingState label="Loading grants…" /> : null
+          !error ? (
+            <LoadingState label="Loading grants…" />
+          ) : null
         ) : live.length === 0 ? (
           <p className="text-muted-foreground text-sm">
             {agent.audience === "users"
@@ -75,7 +74,9 @@ export function AgentGrantsSection({ agent }: { agent: Agent }) {
               {live.map((grant) => (
                 <TableRow key={grant.id} data-testid={`agent-grant-${grant.id}`}>
                   <TableCell className="text-sm">{grant.user_email || grant.user_id}</TableCell>
-                  <TableCell className="text-sm">{grant.profile_name || grant.profile_id}</TableCell>
+                  <TableCell className="text-sm">
+                    {grant.profile_name || grant.profile_id}
+                  </TableCell>
                   <TableCell>
                     <MaxRiskBadge risk={grant.max_risk} />
                   </TableCell>
@@ -117,7 +118,9 @@ export function AgentEndpointsCard({ audience }: { audience?: AgentAudience }) {
     api
       .get<AgentAppDescriptor>("/.well-known/agent-app.json")
       .then((data) => !cancelled && setDoc(data))
-      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch(
+        (err) => !cancelled && setError(err instanceof Error ? err.message : "Failed to load"),
+      );
     return () => {
       cancelled = true;
     };
@@ -125,7 +128,8 @@ export function AgentEndpointsCard({ audience }: { audience?: AgentAudience }) {
 
   const origin = window.location.origin;
   // The descriptor may return absolute URLs; prefix the origin only for paths.
-  const absolute = (url: string) => (url.startsWith("http://") || url.startsWith("https://") ? url : `${origin}${url}`);
+  const absolute = (url: string) =>
+    url.startsWith("http://") || url.startsWith("https://") ? url : `${origin}${url}`;
   const mcpUrl = absolute(doc?.mcp_url ?? "/agent/v1/mcp");
   const eventsUrl = absolute(doc?.events_url ?? "/agent/v1/events/stream");
   const descriptorUrl = absolute("/.well-known/agent-app.json");

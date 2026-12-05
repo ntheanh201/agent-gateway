@@ -94,11 +94,7 @@ export function LinkIdentities() {
         <div className="space-y-2">
           <Label>New link code</Label>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => void generate()}
-              disabled={generating}
-            >
+            <Button variant="outline" onClick={() => void generate()} disabled={generating}>
               {generating ? <RefreshCw className="animate-spin" /> : <Link2 />}
               {generating ? "Generating…" : "Generate code"}
             </Button>
@@ -142,7 +138,9 @@ export function LinkIdentities() {
         <div>
           <Label>Linked systems</Label>
           {links === null ? (
-            !error ? <LoadingState label="Loading links…" /> : null
+            !error ? (
+              <LoadingState label="Loading links…" />
+            ) : null
           ) : links.length === 0 ? (
             <p className="text-muted-foreground text-sm">No chat identities linked yet.</p>
           ) : (

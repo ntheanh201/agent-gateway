@@ -454,17 +454,19 @@ export interface IssuedLlmKey {
 /** Response of GET /api/aigw/status (per-connection summaries as B2 built it). */
 export interface AigwStatus {
   enabled: boolean;
-  connections?: {
-    id: string;
-    name: string;
-    provider: string;
-    public_base_url?: string | null;
-    reachable: boolean;
-    version?: string | null;
-    /** Count of models, matching the backend. */
-    models: number;
-    error?: string | null;
-  }[] | null;
+  connections?:
+    | {
+        id: string;
+        name: string;
+        provider: string;
+        public_base_url?: string | null;
+        reachable: boolean;
+        version?: string | null;
+        /** Count of models, matching the backend. */
+        models: number;
+        error?: string | null;
+      }[]
+    | null;
 }
 
 /** A declared AIGW connection; secrets never come back. */
@@ -898,11 +900,7 @@ export interface PolicyHitRecord {
 }
 
 /** Phases a guardrail provider inspects. */
-export type GuardrailPhase =
-  | "tool_request"
-  | "tool_response"
-  | "a2a_request"
-  | "a2a_response";
+export type GuardrailPhase = "tool_request" | "tool_response" | "a2a_request" | "a2a_response";
 
 /** One configured external guardrail provider. */
 export interface GuardrailProvider {

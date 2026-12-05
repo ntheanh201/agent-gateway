@@ -48,25 +48,24 @@ export default function GatewayMapPage() {
   useEffect(() => {
     const el = frameRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => setFrameWidth(Math.floor(entry.contentRect.width)));
+    const observer = new ResizeObserver(([entry]) =>
+      setFrameWidth(Math.floor(entry.contentRect.width)),
+    );
     observer.observe(el);
     return () => observer.disconnect();
   });
 
-  const load = useCallback(
-    async (showLoading: boolean, w: GraphWindow) => {
-      if (showLoading) setLoading(true);
-      setError("");
-      try {
-        setGraph(await loadGraph(w));
-      } catch (caught) {
-        setError(caught instanceof Error ? caught.message : "Failed to load the map");
-      } finally {
-        if (showLoading) setLoading(false);
-      }
-    },
-    [],
-  );
+  const load = useCallback(async (showLoading: boolean, w: GraphWindow) => {
+    if (showLoading) setLoading(true);
+    setError("");
+    try {
+      setGraph(await loadGraph(w));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Failed to load the map");
+    } finally {
+      if (showLoading) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     void load(true, window);
@@ -94,11 +93,16 @@ export default function GatewayMapPage() {
       (n) => n.kind !== "tool" || expanded.has(`server:${String(n.meta?.server ?? "")}`),
     );
     const visible = new Set(nodes.map((n) => n.id));
-    let edges: GraphEdge[] = graph.edges.filter((e) => visible.has(e.source) && visible.has(e.target));
+    let edges: GraphEdge[] = graph.edges.filter(
+      (e) => visible.has(e.source) && visible.has(e.target),
+    );
     if (governedOnly) {
       nodes = nodes.filter((n) => n.governed);
       edges = edges.filter(
-        (e) => e.governed && nodes.some((n) => n.id === e.source) && nodes.some((n) => n.id === e.target),
+        (e) =>
+          e.governed &&
+          nodes.some((n) => n.id === e.source) &&
+          nodes.some((n) => n.id === e.target),
       );
     }
     if (team) {
@@ -110,9 +114,7 @@ export default function GatewayMapPage() {
         if (inTeam.has(e.target)) keep.add(e.source);
       }
       nodes = nodes.filter((n) => keep.has(n.id));
-      edges = edges.filter(
-        (e) => keep.has(e.source) && keep.has(e.target),
-      );
+      edges = edges.filter((e) => keep.has(e.source) && keep.has(e.target));
     }
     return layoutMap(nodes, edges, { width: frameWidth });
   }, [graph, governedOnly, team, expanded, frameWidth]);
@@ -137,7 +139,8 @@ export default function GatewayMapPage() {
   const touches = useCallback(
     (id: string) =>
       layoutEdges.some(
-        (e) => (e.source === id || e.target === id) && (dimmedEdgeIds ? dimmedEdgeIds.has(e.id) : true),
+        (e) =>
+          (e.source === id || e.target === id) && (dimmedEdgeIds ? dimmedEdgeIds.has(e.id) : true),
       ),
     [layoutEdges, dimmedEdgeIds],
   );
@@ -148,9 +151,9 @@ export default function GatewayMapPage() {
     return dimmedEdgeIds ?? new Set<string>();
   }, [focusEdge, dimmedEdgeIds]);
 
-  const selectedPanelNode = selectedNode ? nodesById.get(selectedNode) ?? null : null;
+  const selectedPanelNode = selectedNode ? (nodesById.get(selectedNode) ?? null) : null;
   const selectedPanelEdge = selectedEdge
-    ? layoutEdges.find((e) => e.id === selectedEdge) ?? null
+    ? (layoutEdges.find((e) => e.id === selectedEdge) ?? null)
     : null;
 
   const clearSelection = useCallback(() => {
@@ -296,12 +299,12 @@ export default function GatewayMapPage() {
               </div>
               {selectedPanelNode || selectedPanelEdge ? (
                 <div className="absolute top-3 right-3 z-10 max-h-[calc(100%-1.5rem)] w-80 overflow-y-auto rounded-lg shadow-lg">
-                <MapSidePanel
-                  node={selectedPanelNode}
-                  edge={selectedPanelEdge}
-                  nodesById={nodesById}
-                  onClose={clearSelection}
-                />
+                  <MapSidePanel
+                    node={selectedPanelNode}
+                    edge={selectedPanelEdge}
+                    nodesById={nodesById}
+                    onClose={clearSelection}
+                  />
                 </div>
               ) : null}
             </div>
