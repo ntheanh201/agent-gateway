@@ -25,6 +25,16 @@ MCP Relay is a self-hosted platform for managing MCP (Model Context Protocol) se
 
 MCP Relay sits between AI clients, identity providers and MCP servers. LLM clients connect through a governed profile endpoint, users sign in through OIDC, and every tool call is authorized, proxied and audited.
 
+### Agent Gateway
+
+![Agent Gateway architecture](docs/screenshots/agent-gateway-architecture.png)
+
+Agent Gateway adds an agent layer on top of the same relay. People keep using the profile MCP endpoint, while agents get their own `agt_` keys and three more entry points: the agent API (`/agent/v1`), an A2A proxy (`/a2a/{agent}`) and OTLP trace ingest (`/v1/traces`), plus an optional LLM plane through an LLM gateway. Every entry point shares one control layer: agent registry, grants, a risk gate that turns writes into proposals a human approves, CEL policies, guardrails, audit and a kill switch. Agents and MCP servers are published through ARD discovery, and traces flow to your tracing backend.
+
+![Agent Gateway call paths](docs/screenshots/agent-gateway-call-paths.png)
+
+A caller first finds a resource through ARD, then calls it through the profile MCP, the agent API or the A2A proxy. All three paths pass the same gate. See [Integrating your agent](docs/agent-integration.md).
+
 ## Screenshots
 
 | Login | Profiles |

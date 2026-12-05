@@ -19,6 +19,10 @@ You can adopt it in three steps, each useful on its own:
 | 2. Route | Send its MCP tool calls, agent-to-agent (A2A) calls and LLM calls through the gateway | Access control, risk checks, human approval for writes, rate limits, guardrails, audit, a kill switch |
 | 3. Trace | Pass W3C `traceparent` along and, optionally, send your own spans | One trace per piece of work, across agents, tools and models |
 
+![Agent Gateway call paths](screenshots/agent-gateway-call-paths.png)
+
+A caller finds a resource through ARD, then calls it through the profile MCP, the agent API or the A2A proxy, and all three pass the same gate.
+
 Calls that do not go through the gateway can still be declared. The map shows them as "declared, not governed".
 
 ## Concepts you will meet

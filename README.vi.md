@@ -25,6 +25,16 @@ MCP Relay là nền tảng self-hosted để quản lý MCP server, profile, API
 
 MCP Relay nằm giữa AI client, identity provider và MCP server. LLM client kết nối qua endpoint profile được kiểm soát, người dùng đăng nhập qua OIDC, và mọi tool call đều được phân quyền, proxy và audit.
 
+### Agent Gateway
+
+![Kiến trúc Agent Gateway](docs/screenshots/agent-gateway-architecture.png)
+
+Agent Gateway thêm một lớp agent lên trên chính relay này. Người dùng vẫn dùng endpoint profile MCP, còn agent có key `agt_` riêng và ba điểm vào nữa: agent API (`/agent/v1`), A2A proxy (`/a2a/{agent}`) và nhận trace OTLP (`/v1/traces`), cộng với LLM plane tuỳ chọn qua một LLM gateway. Mọi điểm vào dùng chung một lớp kiểm soát: agent registry, grant, risk gate biến lệnh ghi thành proposal để người duyệt, policy CEL, guardrails, audit và kill switch. Agent và MCP server được công bố qua ARD discovery, còn trace đi về backend tracing của bạn.
+
+![Các đường gọi của Agent Gateway](docs/screenshots/agent-gateway-call-paths.png)
+
+Bên gọi tìm tài nguyên qua ARD trước, rồi gọi qua profile MCP, agent API hoặc A2A proxy. Cả ba đường đều đi qua cùng một gate. Xem [Tích hợp agent của bạn](docs/agent-integration.vi.md).
+
 ## Ảnh chụp màn hình
 
 | Login | Profile |

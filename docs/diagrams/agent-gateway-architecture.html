@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Agent Gateway architecture</title>
+<style>html,body{margin:0;padding:0;background:#F6F3EE}svg{display:block}text{font-family:'JetBrains Mono','IBM Plex Mono','Space Mono',ui-monospace,'SF Mono',Menlo,monospace}</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="2420" height="1512" viewBox="0 0 2420 1512">
+<defs>
+<pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#e9e4da" stroke-width="1" opacity=".7"/></pattern>
+<radialGradient id="gOr" cx="0" cy="0" r="1"><stop offset="0" stop-color="#f6d9bf" stop-opacity=".85"/><stop offset="1" stop-color="#f6d9bf" stop-opacity="0"/></radialGradient>
+<radialGradient id="gBl" cx="1" cy="1" r="1"><stop offset="0" stop-color="#cfd8f2" stop-opacity=".85"/><stop offset="1" stop-color="#cfd8f2" stop-opacity="0"/></radialGradient>
+<linearGradient id="top" x1="0" x2="1"><stop offset="0" stop-color="#E87722"/><stop offset=".5" stop-color="#f0a86a"/><stop offset="1" stop-color="#2563EB"/></linearGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#6b5a3e" flood-opacity=".13"/></filter>
+<filter id="sh2" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#6b5a3e" flood-opacity=".10"/></filter>
+<marker id="aOr" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 12 12"><path d="M0 0L12 6L0 12Z" fill="#E87722"/></marker>
+<marker id="aBl" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 12 12"><path d="M0 0L12 6L0 12Z" fill="#2563EB"/></marker>
+<marker id="aGr" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 12 12"><path d="M0 0L12 6L0 12Z" fill="#8a8f86"/></marker>
+</defs>
+<rect width="2420" height="1512" fill="#F6F3EE"/><rect width="2420" height="1512" fill="url(#grid)"/>
+<rect width="2420" height="1512" fill="url(#gOr)" transform="scale(1)" style="mix-blend-mode:multiply" opacity=".0"/>
+<circle cx="0" cy="120" r="700" fill="url(#gOr)"/><circle cx="2420" cy="1512" r="800" fill="url(#gBl)"/>
+<text x="1210" y="66" font-size="19" font-weight="700" fill="#7b7f76" text-anchor="middle" letter-spacing="5" >IDENTITY PROVIDERS</text>
+<text x="1210" y="100" font-size="21" font-weight="400" fill="#a2a59c" text-anchor="middle" letter-spacing="0.5" >OIDC login & SSO</text>
+<rect x="880" y="138" width="350" height="104" rx="28" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh2)"/>
+<circle cx="942" cy="190" r="17" fill="none" stroke="#2563EB" stroke-width="7"/><text x="978" y="201" font-size="30" font-weight="700" fill="#1d1d1b" text-anchor="start" letter-spacing="0" >OIDC provider</text>
+<rect x="1262" y="138" width="350" height="104" rx="28" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh2)"/>
+<g fill="none" stroke="#1d1d1b" stroke-width="3.5" stroke-linecap="round"><circle cx="1316" cy="190" r="8"/><path d="M1324 190h24m-8 0v9m-8-9v7"/></g><text x="1360" y="201" font-size="30" font-weight="700" fill="#1d1d1b" text-anchor="start" letter-spacing="0" >SSO</text>
+<path d="M1055 242C1055 330 1210 380 1210 462" fill="none" stroke="#8a8f86" stroke-width="2.6" stroke-dasharray="9 9" marker-end="url(#aGr)"/><path d="M1385 242C1385 330 1210 380 1210 462" fill="none" stroke="#8a8f86" stroke-width="2.6" stroke-dasharray="9 9"/><text x="106" y="352" font-size="19" font-weight="700" fill="#7b7f76" text-anchor="start" letter-spacing="5" >CALLERS</text>
+<text x="106" y="386" font-size="21" font-weight="400" fill="#a2a59c" text-anchor="start" letter-spacing="0.5" >people & agents</text>
+<rect x="106" y="430" width="414" height="140" rx="24" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh2)"/>
+<g fill="none" stroke="#1d1d1b" stroke-width="3.5" stroke-linecap="round"><circle cx="164" cy="491.0" r="9"/><path d="M146 519.0c2-12 10-16 18-16s16 4 18 16"/></g><text x="210" y="498.0" font-size="30" font-weight="700" fill="#1d1d1b" text-anchor="start" letter-spacing="0" >People</text>
+<text x="210" y="530.0" font-size="19" font-weight="400" fill="#6b7068" text-anchor="start" letter-spacing="0" >MCP clients & IDEs</text>
+<text x="494" y="466" font-size="16" font-weight="600" fill="#E87722" text-anchor="end" letter-spacing="0" >OAuth 2.1 / API key</text>
+<path d="M520 500C630 500 566 758 676 758" fill="none" stroke="#E87722" stroke-width="3.2" marker-end="url(#aOr)" />
+<rect x="106" y="620" width="414" height="140" rx="24" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh2)"/>
+<g fill="none" stroke="#1d1d1b" stroke-width="3.5" stroke-linecap="round"><rect x="145" y="680.0" width="38" height="28" rx="9"/><path d="M164 680.0V671.0"/></g><circle cx="164" cy="669.0" r="4" fill="#E87722"/><circle cx="157" cy="694.0" r="3.2" fill="#1d1d1b"/><circle cx="171" cy="694.0" r="3.2" fill="#1d1d1b"/><text x="210" y="688.0" font-size="30" font-weight="700" fill="#1d1d1b" text-anchor="start" letter-spacing="0" >Hosted agents</text>
+<text x="210" y="720.0" font-size="19" font-weight="400" fill="#6b7068" text-anchor="start" letter-spacing="0" >on the owner's profile</text>
+<text x="494" y="656" font-size="16" font-weight="600" fill="#E87722" text-anchor="end" letter-spacing="0" >agt_ key</text>
+<path d="M520 690C630 690 566 758 676 758" fill="none" stroke="#E87722" stroke-width="3.2" marker-end="url(#aOr)" />
+<rect x="106" y="810" width="414" height="140" rx="24" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh2)"/>
+<g fill="none" stroke="#1d1d1b" stroke-width="3.5" stroke-linecap="round"><rect x="145" y="870.0" width="38" height="28" rx="9"/><path d="M164 870.0V861.0"/></g><circle cx="164" cy="859.0" r="4" fill="#E87722"/><circle cx="157" cy="884.0" r="3.2" fill="#1d1d1b"/><circle cx="171" cy="884.0" r="3.2" fill="#1d1d1b"/><text x="210" y="878.0" font-size="30" font-weight="700" fill="#1d1d1b" text-anchor="start" letter-spacing="0" >External agents</text>
+<text x="210" y="910.0" font-size="19" font-weight="400" fill="#6b7068" text-anchor="start" letter-spacing="0" >serve and call A2A</text>
+<text x="494" y="846" font-size="16" font-weight="600" fill="#E87722" text-anchor="end" letter-spacing="0" >agt_ key</text>
+<path d="M520 880C630 880 566 758 676 758" fill="none" stroke="#E87722" stroke-width="3.2" marker-end="url(#aOr)" />
+<rect x="700" y="468" width="1020" height="556" rx="34" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M734 468 H1686 Q1720 468 1720 472 H700 Q700 468 734 468Z" fill="url(#top)"/><rect x="730" y="468" width="960" height="6" fill="url(#top)"/><rect x="764" y="514" width="72" height="72" rx="18" fill="#E87722"/><g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M800 530l17 7v10c0 11-8 18-17 22c-9-4-17-11-17-22v-10z"/><path d="M793 551l5 6l10-12"/></g><text x="860" y="564" font-size="54" font-weight="800" fill="#1d1d1b" text-anchor="start" letter-spacing="2" >AGENT GATEWAY</text>
+<text x="1210.0" y="618" font-size="24" font-weight="400" fill="#6b7068" text-anchor="middle" letter-spacing="0" >The agent control plane on top of MCP Relay</text>
+<text x="740" y="668" font-size="17" font-weight="700" fill="#9a9d92" text-anchor="start" letter-spacing="5" >ENTRY POINTS</text>
+<rect x="730" y="682" width="960" height="136" rx="22" fill="#fbf8f2" stroke="#ece5d6" stroke-width="1.5" stroke-dasharray="3 7"/><rect x="740" y="694" width="176" height="112" rx="16" fill="#fff" stroke="#e6dfd0" stroke-width="1.5" filter="url(#sh2)"/><text x="828.0" y="730" font-size="22" font-weight="800" fill="#1d1d1b" text-anchor="middle" letter-spacing="0" >Profile MCP</text>
+<text x="828.0" y="761" font-size="13" font-weight="500" fill="#2563EB" text-anchor="middle" letter-spacing="0" >/api/profiles/…/mcp</text>
+<text x="828.0" y="788" font-size="15" font-weight="400" fill="#6b7068" text-anchor="middle" letter-spacing="0" >people</text>
+<rect x="931" y="694" width="176" height="112" rx="16" fill="#fff" stroke="#e6dfd0" stroke-width="1.5" filter="url(#sh2)"/><text x="1019.0" y="730" font-size="22" font-weight="800" fill="#1d1d1b" text-anchor="middle" letter-spacing="0" >Agent API</text>
+<text x="1019.0" y="761" font-size="13" font-weight="500" fill="#2563EB" text-anchor="middle" letter-spacing="0" >/agent/v1/*</text>
+<text x="1019.0" y="788" font-size="15" font-weight="400" fill="#6b7068" text-anchor="middle" letter-spacing="0" >AAP, agt_ key</text>
+<rect x="1122" y="694" width="176" height="112" rx="16" fill="#fff" stroke="#e6dfd0" stroke-width="1.5" filter="url(#sh2)"/><text x="1210.0" y="730" font-size="22" font-weight="800" fill="#1d1d1b" text-anchor="middle" letter-spacing="0" >A2A</text>
+<text x="1210.0" y="761" font-size="13" font-weight="500" fill="#2563EB" text-anchor="middle" letter-spacing="0" >/a2a/{agent}</text>
+<text x="1210.0" y="788" font-size="15" font-weight="400" fill="#6b7068" text-anchor="middle" letter-spacing="0" >agent to agent</text>
+<rect x="1313" y="694" width="176" height="112" rx="16" fill="#fff" stroke="#e6dfd0" stroke-width="1.5" filter="url(#sh2)"/><text x="1401.0" y="730" font-size="22" font-weight="800" fill="#1d1d1b" text-anchor="middle" letter-spacing="0" >LLM plane</text>
+<text x="1401.0" y="761" font-size="13" font-weight="500" fill="#6b7068" text-anchor="middle" letter-spacing="0" >LLM gateway</text>
+<text x="1401.0" y="788" font-size="15" font-weight="400" fill="#6b7068" text-anchor="middle" letter-spacing="0" >optional</text>
+<rect x="1504" y="694" width="176" height="112" rx="16" fill="#fff" stroke="#e6dfd0" stroke-width="1.5" filter="url(#sh2)"/><text x="1592.0" y="730" font-size="22" font-weight="800" fill="#1d1d1b" text-anchor="middle" letter-spacing="0" >OTLP</text>
+<text x="1592.0" y="761" font-size="13" font-weight="500" fill="#2563EB" text-anchor="middle" letter-spacing="0" >/v1/traces</text>
+<text x="1592.0" y="788" font-size="15" font-weight="400" fill="#6b7068" text-anchor="middle" letter-spacing="0" >agent spans</text>
+<text x="740" y="862" font-size="17" font-weight="700" fill="#9a9d92" text-anchor="start" letter-spacing="5" >SHARED CONTROL, SAME FOR EVERY ENTRY POINT</text>
+<rect x="772.5" y="880" width="185" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="865.0" y="906.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >Agent registry</text>
+<rect x="969.5" y="880" width="206" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="1072.5" y="906.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >Grants (Act-For)</text>
+<rect x="1187.5" y="880" width="131" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="1253.0" y="906.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >Risk gate</text>
+<rect x="1330.5" y="880" width="163" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="1412.0" y="906.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >CEL policies</text>
+<rect x="1505.5" y="880" width="142" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="1576.5" y="906.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >Guardrails</text>
+<rect x="753.5" y="934" width="88" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="797.5" y="960.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >Audit</text>
+<rect x="853.5" y="934" width="152" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="929.5" y="960.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >Kill switch</text>
+<rect x="1017.5" y="934" width="131" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="1083.0" y="960.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >Trace map</text>
+<rect x="1160.5" y="934" width="120" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="1220.5" y="960.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >Profiles</text>
+<rect x="1292.5" y="934" width="131" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="1358.0" y="960.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >OAuth 2.1</text>
+<rect x="1435.5" y="934" width="77" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="1474.0" y="960.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >RBAC</text>
+<rect x="1524.5" y="934" width="142" height="40" rx="20.0" fill="#f8f5ee" stroke="#e6dfd0" stroke-width="1.5"/><text x="1595.5" y="960.12" font-size="18" font-weight="600" fill="#3a3d36" text-anchor="middle" letter-spacing="0" >OIDC login</text>
+<text x="1904" y="352" font-size="19" font-weight="700" fill="#7b7f76" text-anchor="start" letter-spacing="5" >DOWNSTREAM</text>
+<text x="1904" y="386" font-size="21" font-weight="400" fill="#a2a59c" text-anchor="start" letter-spacing="0.5" >tools, agents & models</text>
+<rect x="1904" y="430" width="416" height="122" rx="24" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh2)"/>
+<g fill="none" stroke="#1d1d1b" stroke-width="3.5" stroke-linecap="round"><rect x="1943" y="471.0" width="38" height="16" rx="5"/><rect x="1943" y="495.0" width="38" height="16" rx="5"/></g><circle cx="1952" cy="479.0" r="2.6" fill="#2563EB"/><circle cx="1952" cy="503.0" r="2.6" fill="#2563EB"/><text x="2008" y="489.0" font-size="30" font-weight="700" fill="#1d1d1b" text-anchor="start" letter-spacing="0" >MCP servers</text>
+<text x="2008" y="521.0" font-size="19" font-weight="400" fill="#6b7068" text-anchor="start" letter-spacing="0" >tools & data</text>
+<path d="M1720 758C1810 758 1790 491 1880 491" fill="none" stroke="#2563EB" stroke-width="3.2" marker-end="url(#aBl)" />
+<rect x="1904" y="578" width="416" height="122" rx="24" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh2)"/>
+<g fill="none" stroke="#1d1d1b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1954 623.0l-14 16l14 16"/><path d="M1970 623.0l14 16l-14 16"/><path d="M1965 627.0l-6 24" stroke="#2563EB"/></g><text x="2008" y="637.0" font-size="30" font-weight="700" fill="#1d1d1b" text-anchor="start" letter-spacing="0" >REST APIs</text>
+<text x="2008" y="669.0" font-size="19" font-weight="400" fill="#6b7068" text-anchor="start" letter-spacing="0" >OpenAPI turned into tools</text>
+<path d="M1720 758C1810 758 1790 639 1880 639" fill="none" stroke="#2563EB" stroke-width="3.2" marker-end="url(#aBl)" />
+<rect x="1904" y="726" width="416" height="122" rx="24" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh2)"/>
+<g fill="none" stroke="#1d1d1b" stroke-width="3.5" stroke-linecap="round"><rect x="1943" y="777.0" width="38" height="28" rx="9"/><path d="M1962 777.0V768.0"/></g><circle cx="1962" cy="766.0" r="4" fill="#E87722"/><circle cx="1955" cy="791.0" r="3.2" fill="#1d1d1b"/><circle cx="1969" cy="791.0" r="3.2" fill="#1d1d1b"/><text x="2008" y="785.0" font-size="30" font-weight="700" fill="#1d1d1b" text-anchor="start" letter-spacing="0" >Other agents</text>
+<text x="2008" y="817.0" font-size="19" font-weight="400" fill="#6b7068" text-anchor="start" letter-spacing="0" >A2A endpoints</text>
+<path d="M1720 758C1810 758 1790 787 1880 787" fill="none" stroke="#2563EB" stroke-width="3.2" marker-end="url(#aBl)" />
+<rect x="1904" y="874" width="416" height="122" rx="24" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh2)"/>
+<path d="M1962 913.0C1965 927.0 1970 932.0 1984 935.0C1970 938.0 1965 943.0 1962 957.0C1959 943.0 1954 938.0 1940 935.0C1954 932.0 1959 927.0 1962 913.0Z" fill="#8b6fc2"/><text x="2008" y="933.0" font-size="30" font-weight="700" fill="#1d1d1b" text-anchor="start" letter-spacing="0" >LLM providers</text>
+<text x="2008" y="965.0" font-size="19" font-weight="400" fill="#6b7068" text-anchor="start" letter-spacing="0" >via the LLM gateway</text>
+<path d="M1720 758C1810 758 1790 935 1880 935" fill="none" stroke="#2563EB" stroke-width="3.2" marker-end="url(#aBl)" />
+<rect x="700" y="1150" width="480" height="250" rx="28" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh)"/>
+<g fill="none" stroke="#1d1d1b" stroke-width="3.5" stroke-linecap="round"><circle cx="755" cy="1201" r="13"/><path d="M765 1211l11 11"/></g><text x="800" y="1198" font-size="19" font-weight="700" fill="#7b7f76" text-anchor="start" letter-spacing="5" >DISCOVERY</text>
+<text x="800" y="1226" font-size="19" font-weight="400" fill="#6b7068" text-anchor="start" letter-spacing="0" >ARD, read-only directory</text>
+<text x="736" y="1280" font-size="19" font-weight="500" fill="#3a3d36" text-anchor="start" letter-spacing="0" >• /.well-known/ard.json</text>
+<text x="736" y="1310" font-size="19" font-weight="500" fill="#3a3d36" text-anchor="start" letter-spacing="0" >• /api/ard/search</text>
+<text x="736" y="1340" font-size="19" font-weight="500" fill="#3a3d36" text-anchor="start" letter-spacing="0" >• agent & server cards</text>
+<text x="736" y="1370" font-size="19" font-weight="500" fill="#3a3d36" text-anchor="start" letter-spacing="0" >• /.well-known/agent-app.json</text>
+<rect x="1240" y="1150" width="480" height="250" rx="28" fill="#fff" stroke="#efe9de" stroke-width="1.5" filter="url(#sh)"/>
+<g fill="none" stroke="#1d1d1b" stroke-width="3.5" stroke-linecap="round"><path d="M1278 1190h18M1288 1204h24M1300 1218h18"/></g><text x="1340" y="1198" font-size="19" font-weight="700" fill="#7b7f76" text-anchor="start" letter-spacing="5" >OBSERVABILITY</text>
+<text x="1340" y="1226" font-size="19" font-weight="400" fill="#6b7068" text-anchor="start" letter-spacing="0" >traces & audit</text>
+<text x="1276" y="1280" font-size="19" font-weight="500" fill="#3a3d36" text-anchor="start" letter-spacing="0" >• OTLP spans in, Jaeger out</text>
+<text x="1276" y="1310" font-size="19" font-weight="500" fill="#3a3d36" text-anchor="start" letter-spacing="0" >• trace map across agents</text>
+<text x="1276" y="1340" font-size="19" font-weight="500" fill="#3a3d36" text-anchor="start" letter-spacing="0" >• audit log of every decision</text>
+<text x="1276" y="1370" font-size="19" font-weight="500" fill="#3a3d36" text-anchor="start" letter-spacing="0" >• traceparent on every hop</text>
+<path d="M940 1028 V1146" fill="none" stroke="#8a8f86" stroke-width="2.6" stroke-dasharray="9 9" marker-end="url(#aGr)"/><path d="M1480 1146 V1028" fill="none" stroke="#8a8f86" stroke-width="2.6" stroke-dasharray="9 9" marker-end="url(#aGr)"/><text x="1210" y="1468" font-size="22" text-anchor="middle" fill="#8b8f86"><tspan font-weight="800" fill="#4b4e46">Agent Gateway</tspan> declares, governs and traces every call made by people and agents.</text></svg></body></html>

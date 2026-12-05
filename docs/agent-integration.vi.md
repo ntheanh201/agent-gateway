@@ -19,6 +19,10 @@ Có thể áp dụng theo ba mức, mức nào cũng dùng được ngay:
 | 2. Đi qua gateway | Cho lời gọi MCP tool, lời gọi agent với agent (A2A) và lời gọi LLM đi qua gateway | Phân quyền, chặn theo mức rủi ro, người duyệt cho thao tác ghi, rate limit, guardrail, audit, kill switch |
 | 3. Trace | Truyền tiếp `traceparent` theo chuẩn W3C, và nếu muốn thì gửi span của mình | Mỗi việc là một trace xuyên qua agent, tool và model |
 
+![Các đường gọi của Agent Gateway](screenshots/agent-gateway-call-paths.png)
+
+Bên gọi tìm tài nguyên qua ARD, rồi gọi qua profile MCP, agent API hoặc A2A proxy, và cả ba đều đi qua cùng một gate.
+
 Lời gọi không đi qua gateway vẫn khai báo được. Trên bản đồ chúng hiện là "declared, not governed".
 
 ## Các khái niệm sẽ gặp
