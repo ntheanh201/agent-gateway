@@ -46,7 +46,7 @@ test-web:
 
 lint:
 	cd $(API_DIR) && go vet ./...
-	cd $(WEB_DIR) && npx tsc --noEmit
+	cd $(WEB_DIR) && ./node_modules/.bin/vp check --no-fmt src
 
 fmt:
 	cd $(API_DIR) && gofmt -w .

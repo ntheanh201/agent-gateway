@@ -38,9 +38,9 @@ describe("discoverOAuthSettings", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(
-      discoverOAuthSettings("https://gitlab.com/api/v4/mcp"),
-    ).resolves.toEqual(gitlabResult);
+    await expect(discoverOAuthSettings("https://gitlab.com/api/v4/mcp")).resolves.toEqual(
+      gitlabResult,
+    );
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 

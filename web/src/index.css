@@ -137,11 +137,7 @@
 /* Dark mode uses a deep teal-slate surface instead of the light paper image. */
 .dark .app-background {
   background-image:
-    radial-gradient(
-      70rem 45rem at 12% -10%,
-      oklch(28% 0.035 195 / 45%),
-      transparent 60%
-    ),
+    radial-gradient(70rem 45rem at 12% -10%, oklch(28% 0.035 195 / 45%), transparent 60%),
     linear-gradient(155deg, oklch(18% 0.02 205), oklch(10.5% 0.014 235));
 }
 

@@ -9,6 +9,8 @@
 
 [English](README.md) · [Tiếng Việt](README.vi.md)
 
+[![CI](https://github.com/tuananh/mcp-relay/actions/workflows/ci.yml/badge.svg)](https://github.com/tuananh/mcp-relay/actions/workflows/ci.yml)
+
 MCP Relay is a self-hosted platform for managing MCP (Model Context Protocol) servers, profiles, API keys, OAuth clients and AI tasks. This repository contains:
 
 | Directory | Description |
@@ -16,6 +18,12 @@ MCP Relay is a self-hosted platform for managing MCP (Model Context Protocol) se
 | [`api/`](api) | Go API server: REST endpoints, OAuth 2.1 authorization server, MCP proxy and task runner |
 | [`web/`](web) | React web console built with the [Vite+](https://viteplus.dev) toolchain, React 19, Tailwind v4 and Radix UI; typography uses [Recursive](https://fonts.google.com/specimen/Recursive) from Google Fonts |
 | [`docs/spec/`](docs/spec) | API and UI specifications |
+
+## Architecture
+
+![MCP Relay architecture](docs/screenshots/architecture.png)
+
+MCP Relay sits between AI clients, identity providers and MCP servers. LLM clients connect through a governed profile endpoint, users sign in through OIDC, and every tool call is authorized, proxied and audited.
 
 ## Screenshots
 
