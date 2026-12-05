@@ -266,6 +266,10 @@ The gateway publishes an [Agentic Resource Discovery](https://agenticresourcedis
 skills and descriptions so others can find it. `$GATEWAY/.well-known/agent-app.json` describes the agent API
 itself.
 
+When an external agent serves A2A and its card has been fetched, its ARD card (`/api/ard/agents/{id}/card`) also
+carries `connect.a2a_url` and `connect.a2a_card_url`, both on the gateway, and a `skills` list (id, name,
+description, tags). Search matches those skills. An agent without a fetched card has none of these fields.
+
 ## Checklist before you go live
 
 - [ ] The agent is declared with an owner, a purpose, a team, and its dependencies (models, MCP servers, agents).

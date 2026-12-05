@@ -189,3 +189,79 @@ func TestDiscoverableAgentsAndEntryMetadata(t *testing.T) {
 		t.Fatalf("agent search: %+v", out.Results)
 	}
 }
+
+func TestAgentCardCarriesA2A(t *testing.T) {
+	e := testutil.New(t)
+	owner := uuid(t)
+	e.SeedUser(owner, "a2a.owner@example.com", "a2a_owner", "A2A Owner")
+	ctx := context.Background()
+	card := `{"name":"planner","version":"1","supportedInterfaces":[{"url":"https://planner.example.com/a2a","protocolBinding":"JSONRPC"}],
+		"skills":[{"id":"route-plan","name":"Route planning","description":"Plans delivery routes","tags":["logistics"],"security":[{"x":[]}]}]}`
+	add := func(name, kind, endpoint, agentCard string) string {
+		id := uuid(t)
+		if _, err := e.DB.Exec(ctx, `
+			INSERT INTO agents (id, name, description, owner_id, status, max_risk, audience, discoverable, kind, endpoint_url, agent_card)
+			VALUES ($1, $2, 'Does things', $3, 'active', 'read', 'owner', true, $4, NULLIF($5, ''), NULLIF($6, '')::jsonb)`,
+			id, name, owner, kind, endpoint, agentCard); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	callable := add("planner agent", "external", "https://planner.example.com/a2a", card)
+	noCard := add("cardless-agent", "external", "https://cardless.example.com/a2a", "")
+	noEndpoint := add("endpointless-agent", "external", "", card)
+
+	_, body := e.Do(http.MethodGet, "/api/ard/agents/"+callable+"/card", nil)
+	doc := testutil.JSON(t, body)
+	connect := doc["connect"].(map[string]any)
+	base := e.Config.CORSOrigin
+	if connect["a2a_url"] != base+"/a2a/planner%20agent" ||
+		connect["a2a_card_url"] != base+"/a2a/planner%20agent/.well-known/agent-card.json" ||
+		strings.Contains(string(body), "planner.example.com") {
+		t.Fatalf("a2a connect: %s", body)
+	}
+	skills := doc["skills"].([]any)
+	skill := skills[0].(map[string]any)
+	if len(skills) != 1 || skill["id"] != "route-plan" || skill["name"] != "Route planning" ||
+		skill["description"] != "Plans delivery routes" || skill["tags"].([]any)[0] != "logistics" || len(skill) != 4 {
+		t.Fatalf("skills: %s", body)
+	}
+	for _, id := range []string{noCard, noEndpoint} {
+		_, body := e.Do(http.MethodGet, "/api/ard/agents/"+id+"/card", nil)
+		doc := testutil.JSON(t, body)
+		connect := doc["connect"].(map[string]any)
+		if _, ok := connect["a2a_url"]; ok {
+			t.Fatalf("a2a_url on %s: %s", id, body)
+		}
+		if _, ok := connect["a2a_card_url"]; ok {
+			t.Fatalf("a2a_card_url on %s: %s", id, body)
+		}
+		if _, ok := doc["skills"]; ok {
+			t.Fatalf("skills on %s: %s", id, body)
+		}
+	}
+
+	// A hosted agent has no A2A interface even if a card were stored.
+	profile := uuid(t)
+	if _, err := e.DB.Exec(ctx, `INSERT INTO profiles (id, name, user_id) VALUES ($1, 'p', $2)`, profile, owner); err != nil {
+		t.Fatal(err)
+	}
+	hosted := uuid(t)
+	if _, err := e.DB.Exec(ctx, `
+		INSERT INTO agents (id, name, owner_id, profile_id, status, max_risk, audience, discoverable)
+		VALUES ($1, 'hosted-agent', $2, $3, 'active', 'read', 'owner', true)`, hosted, owner, profile); err != nil {
+		t.Fatal(err)
+	}
+	_, body = e.Do(http.MethodGet, "/api/ard/agents/"+hosted+"/card", nil)
+	doc = testutil.JSON(t, body)
+	if _, ok := doc["connect"].(map[string]any)["a2a_url"]; ok || doc["skills"] != nil {
+		t.Fatalf("hosted card: %s", body)
+	}
+
+	for _, word := range []string{"routes", "logistics", "route planning"} {
+		out := search(t, e, map[string]any{"query": map[string]any{"text": word}})
+		if len(out.Results) != 1 || out.Results[0].DisplayName != "planner agent" {
+			t.Fatalf("search %q: %+v", word, out.Results)
+		}
+	}
+}

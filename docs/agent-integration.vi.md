@@ -262,6 +262,10 @@ Gateway công bố manifest [Agentic Resource Discovery](https://agenticresource
 (`POST $GATEWAY/api/ard/search` với `{"query":{"text":"…"}}`). Bật discoverable và viết skill, mô tả rõ ràng để
 người khác tìm thấy agent của bạn. `$GATEWAY/.well-known/agent-app.json` mô tả chính API dành cho agent.
 
+Khi agent external có phục vụ A2A và gateway đã lấy được card, ARD card của agent (`/api/ard/agents/{id}/card`)
+có thêm `connect.a2a_url`, `connect.a2a_card_url` (đều trỏ về gateway) và danh sách `skills` (id, name,
+description, tags). Tìm kiếm khớp theo các skill này. Agent chưa có card thì không có các trường trên.
+
 ## Checklist trước khi chạy thật
 
 - [ ] Agent đã khai báo đủ owner, mục đích, team và các phụ thuộc (model, MCP server, agent khác).
